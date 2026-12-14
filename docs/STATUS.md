@@ -28,3 +28,10 @@ Fecha | fase | estado (local/remoto/bloqueado) | commit/branch | comandos y resu
 - Se copiaron las instrucciones y skills del paquete a la raíz. El original permanece local y está ignorado.
 - El TXT está excluido por nombre exacto, con acceso NTFS para el propietario, administradores y SYSTEM. Contiene una URL, una clave pública, una clave de servidor y una URI PostgreSQL. La clave pública obtuvo HTTP 200 en Auth settings. El estado de Auth anónima, los permisos DDL y Functions y el acceso a Netlify siguen pendientes de verificar. Supabase CLI y gh no están en PATH.
 - No hay aplicación en este commit. Lint, tipado, tests y build se incorporan con el primer código.
+
+## Fase 1 — catálogo y base de aplicación
+
+- Bootstrap publicado en origin/main (06142da). Desarrollo en develop.
+- React, Vite y TypeScript estricto bajo Node 24.24.0. Portadas SVG propias, filtros, rutas de juego, ranking y sala, navegación accesible y CI configurada.
+- Lint, typecheck, prueba unitaria de catálogo y build superados. Playwright en Edge verificó filtros, navegación y ausencia de desbordamiento a 360, 390, 768, 1366 y 1920 px. Falta QA visual manual y en hardware móvil.
+- Las rutas de ranking y salas informan que el servicio está pendiente. El catálogo no descarga Phaser.
