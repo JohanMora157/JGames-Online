@@ -1,0 +1,16 @@
+/SUPA-juegos.txt
+.env
+.env.*
+!.env.example
+.netlify/
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+supabase/.temp/
+supabase/.branches/
+*.pem
+*.key
+*.log
+/JGames_Online_Codex_Pack/
