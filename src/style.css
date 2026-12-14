@@ -16,3 +16,4 @@ header{border-bottom:1px solid var(--border);background:#151923}.bar,main,footer
 .score-board h2{margin-top:0}
 .score-board li{padding:8px 0}
 .score-board li strong{float:right;color:var(--accent)}
+.traffic-board{width:min(100%,400px);aspect-ratio:2/3;background:#17221c}

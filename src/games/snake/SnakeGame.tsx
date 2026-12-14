@@ -1,6 +1,7 @@
 ﻿import { useEffect, useRef, useState } from 'react'
 import Phaser from 'phaser'
-import { useSnakeRanking } from '../../features/leaderboard/useSnakeRanking'
+import { RecordForm } from '../../features/leaderboard/RecordForm'
+import { useRanking } from '../../features/leaderboard/useRanking'
 import { canTurn, createSnake, size, stepSnake, ticksPerSecond, type Direction } from './rules'
 
 const keys: Record<string, Direction> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', a: 'left', s: 'down', d: 'right' }
@@ -9,7 +10,7 @@ const cell = 20
 type Phase = 'idle' | 'playing' | 'paused' | 'lost' | 'won'
 
 export default function SnakeGame() {
-  const ranking = useSnakeRanking()
+  const ranking = useRanking('snake:classic:v1')
   const { log, finish } = ranking
   const rankEvents = useRef({ log, finish })
   useEffect(() => { rankEvents.current = { log, finish } }, [log, finish])
@@ -186,15 +187,7 @@ export default function SnakeGame() {
           }
         }}>Silencio</button>
       </div>
-      {(ranking.status === 'eligible' || ranking.status === 'saving') && <form onSubmit={event => { event.preventDefault(); void ranking.save() }}>
-        <label>Nombre para el top 10 <input required maxLength={24} value={ranking.nickname} onChange={event => ranking.setNickname(event.target.value)} /></label>
-        <button disabled={ranking.status === 'saving' || !/^[\p{L}\p{N}_ -]{1,24}$/u.test(ranking.nickname.trim().normalize('NFC'))}>Guardar</button>
-        <button type="button" disabled={ranking.status === 'saving'} onClick={ranking.omit}>Omitir</button>
-      </form>}
-      {ranking.status === 'checking' && <p role="status">Comprobando el récord…</p>}
-      {ranking.status === 'saved' && <p role="status">Récord guardado.</p>}
-      {ranking.status === 'not_eligible' && <p role="status">La puntuación ya no entra en el top 10.</p>}
-      {ranking.status === 'unavailable' && <p role="status">No se pudo comprobar o guardar el récord. {ranking.canRetry && <button onClick={ranking.retry}>Reintentar</button>}</p>}
+      <RecordForm ranking={ranking} />
       <p>Mueve la serpiente con las flechas, WASD o deslizando sobre el tablero. Cada alimento vale 10 puntos.</p>
       <div className="snake-pad" aria-label="Controles de dirección">{controls.map(([direction, symbol, label]) => <button key={direction} className={direction} aria-label={label} onClick={() => move(direction)}>{symbol}</button>)}</div>
     </aside>

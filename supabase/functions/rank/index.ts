@@ -1,7 +1,9 @@
-import { createClient } from 'npm:@supabase/supabase-js@2'
+﻿import { createClient } from 'npm:@supabase/supabase-js@2'
 import { replaySnake, type SnakeTurn } from '../_shared/snake.ts'
 
-const board = 'snake:classic:v1'
+import { replayTraffic, type TrafficTurn } from '../_shared/traffic.ts'
+
+const boards = ['snake:classic:v1', 'traffic-racer:solo:v1']
 const encoder = new TextEncoder()
 const decoder = new TextDecoder()
 const ttl = 20 * 60_000
@@ -28,7 +30,7 @@ async function verify(value: unknown, key: CryptoKey, sub: string, now: number):
   try {
     if (!await crypto.subtle.verify('HMAC', key, decode(signature), encoder.encode(payload))) return null
     const ticket: Ticket = JSON.parse(decoder.decode(decode(payload)))
-    return ticket.sub === sub && ticket.board === board && ticket.expires >= now && ticket.issued <= now ? ticket : null
+    return ticket.sub === sub && boards.includes(ticket.board) && ticket.expires >= now && ticket.issued <= now ? ticket : null
   } catch {
     return null
   }
@@ -68,28 +70,31 @@ Deno.serve(async request => {
     const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify'])
     const now = Date.now()
     if (body.action === 'start') {
-      if (body.board !== board) return send({ status: 'invalid_board' }, 400)
-      const ticket = { board, run: crypto.randomUUID(), sub: data.user.id, seed: crypto.getRandomValues(new Uint32Array(1))[0], issued: now, expires: now + ttl }
+      if (!boards.includes(body.board)) return send({ status: 'invalid_board' }, 400)
+      const ticket = { board: body.board, run: crypto.randomUUID(), sub: data.user.id, seed: crypto.getRandomValues(new Uint32Array(1))[0], issued: now, expires: now + ttl }
       return send({ status: 'started', ticket: await sign(ticket, key), seed: ticket.seed })
     }
     const ticket = await verify(body.ticket, key, data.user.id, now)
     if (!ticket) return send({ status: 'invalid_ticket' }, 400)
     if (body.action === 'qualify') {
+      const snake = ticket.board === 'snake:classic:v1'
       if (ticket.score !== undefined || !Number.isSafeInteger(body.tick) || !Array.isArray(body.inputs) ||
-          body.inputs.length > 4096 || !body.inputs.every((input: SnakeTurn | null) =>
-            input && Number.isInteger(input.tick) && ['up','down','left','right'].includes(input.direction))) {
+          body.inputs.length > 4096 || !body.inputs.every((input: (SnakeTurn | TrafficTurn) | null) =>
+            input && Number.isInteger(input.tick) && (snake
+              ? 'direction' in input && ['up','down','left','right'].includes(input.direction)
+              : 'deltaLane' in input && (input.deltaLane === -1 || input.deltaLane === 1)))) {
         return send({ status: 'invalid_replay' }, 400)
       }
-      const result = replaySnake(ticket.seed, body.inputs, body.tick)
+      const result = snake ? replaySnake(ticket.seed, body.inputs, body.tick) : replayTraffic(ticket.seed, body.inputs, body.tick)
       if (!result || now - ticket.issued + 250 < result.minimumDurationMs) return send({ status: 'invalid_replay' }, 400)
-      const ranking = await client.rpc('read_top_scores', { p_board: board })
+      const ranking = await client.rpc('read_top_scores', { p_board: ticket.board })
       if (ranking.error) return send({ status: 'unavailable' }, 503)
       if (result.score <= 0 || (ranking.data.length === 10 && result.score <= ranking.data[9].score)) return send({ status: 'not_eligible' })
       return send({ status: 'eligible', ticket: await sign({ ...ticket, score: result.score, expires: Math.min(ticket.expires, now + 300_000) }, key) })
     }
     const nickname = typeof body.nickname === 'string' ? body.nickname.trim().normalize('NFC') : ''
     if (!ticket.score || !/^[\p{L}\p{N}_ -]{1,24}$/u.test(nickname)) return send({ status: 'invalid_record' }, 400)
-    const saved = await client.rpc('insert_top_score', { p_board: board, p_run: ticket.run, p_nickname: nickname, p_score: ticket.score })
+    const saved = await client.rpc('insert_top_score', { p_board: ticket.board, p_run: ticket.run, p_nickname: nickname, p_score: ticket.score })
     if (saved.error) return send({ status: 'unavailable' }, 503)
     return send({ status: saved.data })
   } catch {

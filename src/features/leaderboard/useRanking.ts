@@ -1,6 +1,7 @@
 ﻿import { useEffect, useRef, useState } from 'react'
 import { guestToken, supabase } from '../../services/supabase'
 import type { SnakeTurn } from '../../games/snake/rules'
+import type { TrafficTurn } from '../../../supabase/functions/_shared/traffic'
 
 type RankResponse = { status: string; ticket?: string; seed?: number }
 type Status = 'idle' | 'checking' | 'eligible' | 'saving' | 'saved' | 'not_eligible' | 'unavailable'
@@ -16,12 +17,12 @@ async function request(body: Record<string, unknown>): Promise<RankResponse> {
   return response.data
 }
 
-export function useSnakeRanking() {
+export function useRanking(board: 'snake:classic:v1' | 'traffic-racer:solo:v1') {
   const [status, setStatus] = useState<Status>('idle')
   const [starting, setStarting] = useState(false)
   const [nickname, setNickname] = useState('')
   const generation = useRef(0)
-  const run = useRef<{ ticket: string; inputs: SnakeTurn[] } | null>(null)
+  const run = useRef<{ ticket: string; inputs: (SnakeTurn | TrafficTurn)[] } | null>(null)
   const candidate = useRef<string | null>(null)
 
   useEffect(() => () => { generation.current++ }, [])
@@ -36,7 +37,7 @@ export function useSnakeRanking() {
     let timer: ReturnType<typeof setTimeout> | undefined
     try {
       const ticket = supabase && await Promise.race([
-        request({ action: 'start', board: 'snake:classic:v1' }).catch(() => null),
+        request({ action: 'start', board }).catch(() => null),
         new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), 1200) }),
       ])
       if (generation.current !== token) return
@@ -51,7 +52,7 @@ export function useSnakeRanking() {
     }
   }
 
-  function log(turn: SnakeTurn) {
+  function log(turn: SnakeTurn | TrafficTurn) {
     run.current?.inputs.push(turn)
   }
 

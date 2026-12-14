@@ -48,3 +48,8 @@ Fecha | fase | estado (local/remoto/bloqueado) | commit/branch | comandos y resu
 - PostgreSQL embebido: se probaron 20 solicitudes en una conexión, corte por empate, idempotencia, proyección pública y denegación de lectura/escritura directa. Falta prueba de concurrencia con conexiones independientes. Deno check de rank correcto. Lint, typecheck, build, 7 pruebas Vitest y 6 Playwright correctas. Playwright desactiva la configuración de Supabase para evitar escribir en Auth real.
 - Remoto: Auth settings HTTP 200. La RPC pública de ranking respondió 404. La conexión TCP al endpoint PostgreSQL del TXT (5432) falló. No se aplicaron migraciones ni se generaron registros de ranking en Supabase. No se confirmó sesión de administración, plan del proyecto ni capacidad de publicar funciones.
 - Para habilitar el ranking, confirmar el proyecto Free en Dashboard, aplicar en orden los SQL de **supabase/migrations** con SQL Editor y habilitar Anonymous Sign-Ins en Auth. Con una sesión de CLI autorizada: **supabase link --project-ref <ref>**, configurar **RANK_HMAC_SECRET** aleatorio de al menos 32 caracteres y **RANK_ALLOWED_ORIGINS** con los orígenes de uso mediante Secrets, y ejecutar **supabase functions deploy rank**. Verificar RPC pública y flujo de invitado en entorno de prueba. Nunca copiar claves a Git o al chat.
+
+## Fase 4 — Traffic Racer individual
+
+- Carretera de tres carriles, dificultad progresiva, colisiones, pausa y controles teclado/táctil. Replay determinista y segundo tablero conectados al mismo flujo de ranking.
+- Lint, typecheck, build y Deno check correctos. 9 pruebas Vitest y 7 Playwright correctas, incluida entrada táctil, pausa y salida de Traffic. Ranking remoto todavía bloqueado por la configuración Supabase de la fase 3.
