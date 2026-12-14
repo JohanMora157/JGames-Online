@@ -35,3 +35,9 @@ Fecha | fase | estado (local/remoto/bloqueado) | commit/branch | comandos y resu
 - React, Vite y TypeScript estricto bajo Node 24.24.0. Portadas SVG propias, filtros, rutas de juego, ranking y sala, navegación accesible y CI configurada.
 - Lint, typecheck, prueba unitaria de catálogo y build superados. Playwright en Edge verificó filtros, navegación y ausencia de desbordamiento a 360, 390, 768, 1366 y 1920 px. Falta QA visual manual y en hardware móvil.
 - Las rutas de ranking y salas informan que el servicio está pendiente. El catálogo no descarga Phaser.
+
+## Fase 2 — Snake clásico local
+
+- Snake local en Phaser con teclado, swipe y cruceta; pausa manual y al perder foco, reinicio, puntuación, sonidos y preferencia de silencio.
+- Motor determinista separado, reglas de colisión y crecimiento y validación de replay terminal. Los tickets y el envío de marcas se integran en la fase de ranking.
+- Node 24: lint, typecheck, 6 pruebas unitarias y build correctos. Playwright en Edge: 6 pruebas, incluida una partida completa con tacto emulado, pausa, reinicio y salida. Vite avisa que el chunk diferido de Phaser supera 500 kB minificados (416 kB gzip); el catálogo conserva un chunk independiente.
