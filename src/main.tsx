@@ -2,6 +2,7 @@
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Link, NavLink, Route, Routes, useParams } from 'react-router-dom'
 import { games, loaders } from './games/registry'
+import Rankings from './features/leaderboard/Rankings'
 import './style.css'
 
 const playable = Object.fromEntries(Object.entries(loaders).map(([slug, load]) => [slug, lazy(load)]))
@@ -39,7 +40,7 @@ function App() {
     <main><Routes>
       <Route path="/" element={<Catalog />} />
       <Route path="/games/:slug" element={<GamePage />} />
-      <Route path="/leaderboards" element={<section className="intro"><h1>Clasificaciones</h1><p>Los récords de Snake clásico y Traffic Racer estarán disponibles cuando se habilite el servicio.</p></section>} />
+      <Route path="/leaderboards" element={<Rankings />} />
       <Route path="/room/:code" element={<section className="intro"><h1>Sala</h1><p>Las salas todavía no están disponibles.</p><Link to="/">Volver a juegos</Link></section>} />
       <Route path="*" element={<Missing />} />
     </Routes></main>

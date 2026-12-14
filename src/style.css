@@ -11,3 +11,8 @@ header{border-bottom:1px solid var(--border);background:#151923}.bar,main,footer
 .snake-pad{display:grid;grid-template-columns:repeat(3,52px);gap:6px}
 .snake-pad .up{grid-column:2}.snake-pad .left{grid-column:1}.snake-pad button{touch-action:manipulation;padding:0}
 @media(max-width:730px){.snake-layout{grid-template-columns:minmax(0,480px)}}
+.score-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px}
+.score-board{padding:18px;background:#191e2a;border:1px solid var(--border);border-radius:14px}
+.score-board h2{margin-top:0}
+.score-board li{padding:8px 0}
+.score-board li strong{float:right;color:var(--accent)}

@@ -1,5 +1,6 @@
 ﻿import { useEffect, useRef, useState } from 'react'
 import Phaser from 'phaser'
+import { useSnakeRanking } from '../../features/leaderboard/useSnakeRanking'
 import { canTurn, createSnake, size, stepSnake, ticksPerSecond, type Direction } from './rules'
 
 const keys: Record<string, Direction> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', a: 'left', s: 'down', d: 'right' }
@@ -8,6 +9,10 @@ const cell = 20
 type Phase = 'idle' | 'playing' | 'paused' | 'lost' | 'won'
 
 export default function SnakeGame() {
+  const ranking = useSnakeRanking()
+  const { log, finish } = ranking
+  const rankEvents = useRef({ log, finish })
+  useEffect(() => { rankEvents.current = { log, finish } }, [log, finish])
   const board = useRef<HTMLDivElement>(null)
   const game = useRef(createSnake(0))
   const turns = useRef<Direction[]>([])
@@ -35,12 +40,16 @@ export default function SnakeGame() {
     setView(phase.current)
   }
 
-  function start() {
+  async function start() {
     if (!muted.current && window.AudioContext) {
       audio.current ??= new AudioContext()
       void audio.current.resume().catch(() => {})
     }
-    game.current = createSnake(crypto.getRandomValues(new Uint32Array(1))[0])
+    phase.current = 'idle'
+    turns.current = []
+    const seed = await ranking.start()
+    if (seed === undefined) return
+    game.current = createSnake(seed)
     phase.current = 'playing'
     turns.current = []
     setView('playing')
@@ -103,7 +112,9 @@ export default function SnakeGame() {
           const interval = 1000 / ticksPerSecond(game.current.score)
           if (elapsed < interval) return
           elapsed -= interval
-          const next = stepSnake(game.current, turns.current.shift())
+          const turn = turns.current.shift()
+          const next = stepSnake(game.current, turn)
+          if (turn) rankEvents.current.log({ tick: next.tick, direction: turn })
           if (game.current.score !== next.score) {
             setScore(next.score)
             tone(640)
@@ -112,6 +123,7 @@ export default function SnakeGame() {
           if (next.status !== 'active') {
             phase.current = next.status
             setView(next.status)
+            void rankEvents.current.finish(next.score, next.tick)
             if (next.status === 'lost') tone(180)
           }
           paint.current()
@@ -162,7 +174,7 @@ export default function SnakeGame() {
     <aside className="snake-panel"><strong>Puntuación: {score}</strong>
       <p role="status">{!ready ? 'Preparando tablero…' : { idle: 'Listo para jugar', playing: 'En partida', paused: 'En pausa', lost: 'Fin de la partida', won: '¡Tablero completo!' }[view]}</p>
       <div className="filters">
-        <button onClick={start} disabled={!ready}>{view === 'idle' ? 'Jugar' : 'Reiniciar'}</button>
+        <button onClick={start} disabled={!ready || ranking.starting}>{view === 'idle' ? 'Jugar' : 'Reiniciar'}</button>
         {(view === 'playing' || view === 'paused') && <button onClick={togglePause}>{view === 'paused' ? 'Continuar' : 'Pausar'}</button>}
         <button aria-pressed={mute} onClick={() => {
           muted.current = !muted.current
@@ -174,6 +186,15 @@ export default function SnakeGame() {
           }
         }}>Silencio</button>
       </div>
+      {(ranking.status === 'eligible' || ranking.status === 'saving') && <form onSubmit={event => { event.preventDefault(); void ranking.save() }}>
+        <label>Nombre para el top 10 <input required maxLength={24} value={ranking.nickname} onChange={event => ranking.setNickname(event.target.value)} /></label>
+        <button disabled={ranking.status === 'saving' || !/^[\p{L}\p{N}_ -]{1,24}$/u.test(ranking.nickname.trim().normalize('NFC'))}>Guardar</button>
+        <button type="button" disabled={ranking.status === 'saving'} onClick={ranking.omit}>Omitir</button>
+      </form>}
+      {ranking.status === 'checking' && <p role="status">Comprobando el récord…</p>}
+      {ranking.status === 'saved' && <p role="status">Récord guardado.</p>}
+      {ranking.status === 'not_eligible' && <p role="status">La puntuación ya no entra en el top 10.</p>}
+      {ranking.status === 'unavailable' && <p role="status">No se pudo comprobar o guardar el récord. {ranking.canRetry && <button onClick={ranking.retry}>Reintentar</button>}</p>}
       <p>Mueve la serpiente con las flechas, WASD o deslizando sobre el tablero. Cada alimento vale 10 puntos.</p>
       <div className="snake-pad" aria-label="Controles de dirección">{controls.map(([direction, symbol, label]) => <button key={direction} className={direction} aria-label={label} onClick={() => move(direction)}>{symbol}</button>)}</div>
     </aside>
