@@ -133,3 +133,8 @@ Pendientes de lanzamiento: dispositivos físicos y redes distintas, partidas pro
 - Resend verificó `avisos.johanmora.online`. Hostinger publica los tres registros de envío del subdominio y se confirmó su respuesta mediante DNS público. Los registros web existentes de `johanmora.online` y `www.johanmora.online` siguen apuntando a Netlify.
 - Se configuró en Supabase el remitente `juegos@avisos.johanmora.online`. Se reintentó la misma sugerencia de prueba en la cola. La función respondió HTTP 200 con un envío confirmado, Supabase guardó `email_sent_at` y Resend mostró el estado **Delivered** para el buzón indicado. La tarea Cron sigue activa cada minuto.
 - Se revocó la clave de Resend anterior y se comprobó que la clave de reemplazo de solo envío sigue presente. No se guardaron claves ni direcciones privadas en el repositorio.
+
+## Publicación en Netlify
+
+- Se creó el proyecto independiente `jgames-online-johan` en el equipo Free del propietario, con GitHub, rama `main`, directorio `dist` y las variables públicas de Supabase. La revisión promovida 1084a28 pasó lint, typecheck, build, 30 Vitest y 19 Playwright.
+- El primer despliegue falló durante la instalación de Node porque `.nvmrc` llevaba una marca BOM UTF-8. Se retiró la marca y se conservó Node 24. La migración del dominio se realizará después de validar el nuevo despliegue.
