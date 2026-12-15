@@ -60,3 +60,8 @@ Fecha | fase | estado (local/remoto/bloqueado) | commit/branch | comandos y resu
 - WebRTC con canal fiable y canal de estado, señales de Supabase Realtime privado y cierre al fallar la conexión. Fallback de hasta cinco minutos para Pong y Traffic 1v1, detrás de una variable pública de habilitación y con dos reservas concurrentes y sesenta mensuales como máximo. La estimación excluye consumo de otros servicios de Realtime.
 - PostgreSQL embebido verificó privacidad, cupo, ready/start, revancha, cierre y autorización de reserva. Edge verificó dos contextos WebRTC intercambiando datos reales. Contra Supabase Free, dos sesiones anónimas en Edge crearon una privada, verificaron exclusión de la lista, se unieron y replicaron un punto de Pong. También se verificaron creación, listado y unión de una pública, con salida de ambas salas de prueba.
 - Supabase Free confirmado en el Dashboard. Las seis migraciones versionadas se aplicaron en orden por SQL Editor y el acceso anónimo quedó habilitado. SQL Editor no registra versiones en el historial de la CLI. Consultar el README antes de gestionar futuras migraciones con CLI.
+
+## Fase 6 — Pong
+
+- Motores y escenas locales para BOT y dos jugadores, rebote por punto de contacto, cuenta atrás, marcador a siete, controles de teclado y arrastre, y simulación de red en anfitrión.
+- En el proyecto Free, dos navegadores terminaron una partida de Pong y coincidieron en el ganador. El anfitrión regresó al lobby para revancha. Con fallo de WebRTC provocado, una segunda partida usó Broadcast privado y replicó un punto; Tank Battle conservó la opción local y no ofreció fallback.
