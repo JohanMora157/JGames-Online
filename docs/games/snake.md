@@ -5,3 +5,7 @@ Individual, tablero cuadriculado 24x24, snake inicial longitud 3 centrada, direc
 Ranked `snake:classic:v1`: motor puro integer grid y PRNG reproducible, seed ticket; inputs log compactos `{tick,direction}` normalizados, no timestamps cliente como autoridad. Replay reproduce legal turn, collision, crecimiento y food; solo score calculado terminal, validar duración/ticks y tamaño. Limitar partida puntuable a 20 min conforme ticket; terminar como time limit con score si reglas lo definen, pausa larga invalida ticket pero permite jugar. No agregar score por tiempo. Unranked usa seed local, no registro. Input log temporal solo memoria y se descarta al terminar/no clasificar/salir.
 
 Aceptación: 10 comidas =100, crecimiento correcto, no giro reverso, food no aparece en cuerpo, cola vacante legal, colisiones borde/cuerpo, full board, reproducibilidad de seed+inputs, misma lógica Edge/cliente, mobile swipe no desplaza página dentro canvas; salir/reiniciar libera recursos. Ranking según docs/05.
+
+## Pulido vigente
+
+La escena añade skins, ojos orientados, fruta y un anillo al comer. El tablero y el replay clasificado conservan las mismas reglas v1.

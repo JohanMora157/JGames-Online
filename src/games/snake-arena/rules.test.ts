@@ -8,6 +8,7 @@ it('consumes boost mass and respawns at the end of the grace period', () => {
   arena.pellets = []
   tickArena(arena, [{ angle: player.angle, boost: true, respawn: false }], 1 / 30)
   expect(player.mass).toBeLessThan(initial)
+  expect(unpackArena(packArena({ ...arena, worms: [player, ...arena.worms.slice(1)] })).worms[0].boosting).toBe(true)
   player.x = radius
   player.y = 0
   player.angle = 0
@@ -22,6 +23,7 @@ it('consumes boost mass and respawns at the end of the grace period', () => {
 it('keeps a full six-player snapshot below 8 KB', () => {
   const arena = createArena(17, 6, 0)
   for (const worm of arena.worms) worm.path = Array.from({ length: 158 }, () => ({ x: -1250, y: -1250 }))
+  arena.worms[0].x = radius - 20
   const packet = packArena(arena)
   expect(new TextEncoder().encode(JSON.stringify(packet)).length).toBeLessThan(8000)
   expect(parseArena(packet)).not.toBeNull()

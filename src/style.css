@@ -63,3 +63,20 @@ header{border-bottom:1px solid var(--border);background:#151923}.bar,main,footer
 .ammo-meter span[data-loaded]{width:8px;height:18px;border:1px solid #567363;border-radius:3px;background:#182821}
 .ammo-meter span[data-loaded=true]{background:#b9f3ce;border-color:#b9f3ce}
 .ammo-text{margin-left:5px;font-size:.78rem;color:var(--muted)}
+
+.space-board{aspect-ratio:4/3}
+.space-actions button{touch-action:none}
+
+.game-volume{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:7px;color:var(--muted);font-size:.82rem}
+.game-volume input{width:100%;padding:0;border:0;background:none;accent-color:var(--accent)}
+
+.game-touch{width:min(100%,480px);margin-top:8px}
+.game-touch .filters{justify-content:center;margin:0;flex-wrap:wrap}
+.game-touch .snake-pad{margin-inline:auto}
+.game-touch .tank-controls{gap:8px}
+.game-stage:fullscreen{align-content:center;gap:6px}
+.game-stage:fullscreen .wide-board{width:min(100%,calc(76vh * 16 / 9))}
+.game-stage:fullscreen .tank-board{width:min(100%,calc(76vh * 3 / 2))}
+.game-stage:fullscreen .space-board{width:min(100%,calc(76vh * 4 / 3))}
+.game-stage:fullscreen .snake-board:not(.traffic-board){max-width:75vh}
+.game-stage:fullscreen .traffic-board{width:min(100%,calc(76vh * 2 / 3))}

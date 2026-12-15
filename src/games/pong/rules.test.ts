@@ -24,3 +24,11 @@ it('limits paddle acceleration while the bot pursues a stable aim point', () => 
     velocity = step.speed
   }
 })
+
+it('raises the speed by three percent and respects a configured cap', () => {
+  const hit = { ...createPong(0), x: 54, y: 265, vx: -500, vy: 0, wait: 0 }
+  const spedUp = stepPong(hit, [265, 265], 1 / 60)
+  expect(Math.hypot(spedUp.vx, spedUp.vy)).toBeCloseTo(515)
+  const capped = stepPong(hit, [265, 265], 1 / 60, 505)
+  expect(Math.hypot(capped.vx, capped.vy)).toBeCloseTo(505)
+})

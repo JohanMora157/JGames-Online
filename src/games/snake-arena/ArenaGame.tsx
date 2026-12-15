@@ -1,4 +1,4 @@
-﻿import { ControlHint, GameLayout } from '../core/GameLayout'
+﻿import { ControlHint, GameLayout, isInteractiveControl } from '../core/GameLayout'
 import { useEffect, useRef, useState } from 'react'
 import { useStage } from '../core/useStage'
 import { useArcadeAudio } from '../core/useArcadeAudio'
@@ -23,6 +23,7 @@ export default function ArenaGame({ online, onEnd }: MatchProps) {
   const lastMass = useRef(30)
   const camera = useRef<{ x: number; y: number } | null>(null)
   const [skin, setSkin] = useState(0xbda1ff)
+  const [pattern, setPattern] = useState(() => localStorage.getItem('arena-pattern') ?? 'solid')
   const angle = useRef<number | null>(null)
   const boost = useRef(false)
   const elapsed = useRef(0)
@@ -55,7 +56,7 @@ export default function ArenaGame({ online, onEnd }: MatchProps) {
           tickArena(state, actions, 1 / 30)
           elapsed.current -= 1000 / 30
         }
-        if (online) link.send(delta, packArena(state), state.time >= 480)
+        if (online) link.send(delta, () => packArena(state), state.time >= 480)
       }
       if (game.current.worms[seat].alive && phase.current === 'dead') {
         respawn.current = false
@@ -101,13 +102,36 @@ export default function ArenaGame({ online, onEnd }: MatchProps) {
       if (!worm.alive) continue
       art.lineStyle(20 * scale, worm.color).fillStyle(worm.color)
       let previous: { x: number; y: number } = worm
-      for (const segment of worm.path) {
+      for (const [index, segment] of worm.path.entries()) {
+        const px = x(segment.x)
+        const py = y(segment.y)
+        if (px < -45 || py < -45 || px > 945 || py > 645) { previous = segment; continue }
+        if (worm.boosting && index % 2 === 0) {
+          art.fillStyle(worm.color, .18).fillCircle(px, py, 17 * scale)
+          art.fillStyle(worm.color)
+        }
         art.lineBetween(x(previous.x), y(previous.y), x(segment.x), y(segment.y))
         art.fillCircle(x(segment.x), y(segment.y), 10 * scale)
+        if (!online && worm.id === seat && pattern !== 'solid') {
+          const band = pattern === 'arcade' ? index % 4 < 2 : true
+          if (band) {
+            art.fillStyle(pattern === 'neon' ? 0xd9ffcf : 0x273044, pattern === 'neon' ? .7 - (index % 8) * .07 : .8)
+              .fillCircle(px, py, (pattern === 'arcade' ? 6 : 5) * scale)
+            art.fillStyle(worm.color)
+          }
+        }
         previous = segment
       }
-      art.fillCircle(x(worm.x), y(worm.y), 13 * scale)
-      art.fillStyle(0x151925).fillCircle(x(worm.x + Math.cos(worm.angle) * 8), y(worm.y + Math.sin(worm.angle) * 8), 3)
+      if (worm.boosting) art.fillStyle(worm.color, .25).fillCircle(x(worm.x), y(worm.y), 22 * scale)
+      art.fillStyle(worm.color).fillCircle(x(worm.x), y(worm.y), 13 * scale)
+      const dx = Math.cos(worm.angle)
+      const dy = Math.sin(worm.angle)
+      for (const side of [-1, 1]) {
+        const eyeX = worm.x + dx * 5 - dy * 5 * side
+        const eyeY = worm.y + dy * 5 + dx * 5 * side
+        art.fillStyle(0xf4f9fd).fillCircle(x(eyeX), y(eyeY), 3.6 * scale)
+        art.fillStyle(0x151925).fillCircle(x(eyeX + dx), y(eyeY + dy), 1.9 * scale)
+      }
     }
     art.fillStyle(0x10131b, .85).fillCircle(842, 539, 45)
     art.lineStyle(1, 0x76adff).strokeCircle(842, 539, 45)
@@ -148,10 +172,13 @@ export default function ArenaGame({ online, onEnd }: MatchProps) {
   const finished = !winner ? 'Ronda sin supervivientes' : hud.leaders[1]?.mass === winner.mass ? 'Empate en la arena' : 'Ganó ' + winner.alias
   return <section onKeyDown={event => {
     if (event.key === 'Escape' && !online && (status === 'playing' || status === 'paused')) toggle()
+    if (isInteractiveControl(event.target)) return
     if (event.key in directions) { event.preventDefault(); angle.current = directions[event.key] }
     if (event.key === ' ') { event.preventDefault(); boost.current = true }
   }} onKeyUp={event => { if (event.key === ' ') boost.current = false }}>
-    <GameLayout mode={online ? 'En línea' : 'Práctica con bots'} controls={<><ControlHint keys={['W','A','S','D','Ratón']}>Cambiar dirección</ControlHint><ControlHint keys={['Espacio']}>Impulso</ControlHint></>} board={
+    <GameLayout touch={<button className="boost" disabled={status !== 'playing'} onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); boost.current = true }}
+        onPointerUp={() => { boost.current = false }} onPointerCancel={() => { boost.current = false }}>Impulso</button>}
+      sound mode={online ? 'En línea' : 'Práctica con bots'} controls={<><ControlHint keys={['W','A','S','D','Ratón']}>Cambiar dirección</ControlHint><ControlHint keys={['Espacio']}>Impulso</ControlHint></>} board={
     <div className="wide-board tank-board" ref={board} tabIndex={0} aria-label="Campo de Snake Arena" onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); aim(event) }} onPointerMove={aim} />
     } panel={<>
     <p><strong>Masa {hud.mass} · {Math.floor(hud.time / 60)}:{String(hud.time % 60).padStart(2, '0')}</strong></p>
@@ -167,11 +194,15 @@ export default function ArenaGame({ online, onEnd }: MatchProps) {
       }}>
         <option value={0xbda1ff}>Violeta</option><option value={0x76adff}>Azul</option><option value={0x75f4a9}>Verde</option>
       </select></label>}
+      {!online && <label>Patrón <select value={pattern} onChange={event => {
+        setPattern(event.target.value)
+        localStorage.setItem('arena-pattern', event.target.value)
+      }}>
+        <option value="solid">Sólido</option><option value="arcade">Bandas arcade</option><option value="neon">Degradado neón</option>
+      </select></label>}
       <button aria-pressed={audio.muted} onClick={audio.toggle}>Silencio</button>
-      <button className="boost" disabled={status !== 'playing'} onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); boost.current = true }}
-        onPointerUp={() => { boost.current = false }} onPointerCancel={() => { boost.current = false }}>Impulso</button>
     </div>
-    <p>Apunta con el puntero, el dedo o WASD. Mantén Espacio o Impulso para acelerar a cambio de masa.</p>
+    <p>Apunta con el puntero, el dedo o WASD. Mantén Espacio o Impulso para acelerar a cambio de 2 de masa por segundo.</p>
     <h2>Masa en vivo</h2><ol>{hud.leaders.map(entry => <li key={entry.alias}>{entry.alias} · {entry.mass}</li>)}</ol>
     </>} />
   </section>

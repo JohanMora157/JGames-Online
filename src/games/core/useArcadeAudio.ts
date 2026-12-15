@@ -1,4 +1,5 @@
 ﻿import { useEffect, useRef, useState } from 'react'
+import { readGameVolume } from './GameLayout'
 
 export function useArcadeAudio() {
   const [muted, setMuted] = useState(() => localStorage.getItem('jgames-muted') === 'true')
@@ -25,12 +26,13 @@ export function useArcadeAudio() {
 
   function tone(frequency: number, duration = .12) {
     const audio = context.current
-    if (muted || !audio || audio.state !== 'running') return
+    const volume = readGameVolume() / 100
+    if (!volume || muted || !audio || audio.state !== 'running') return
     const sound = audio.createOscillator()
     const gain = audio.createGain()
     sound.type = 'triangle'
     sound.frequency.value = frequency
-    gain.gain.setValueAtTime(.055, audio.currentTime)
+    gain.gain.setValueAtTime(Math.max(.001, .055 * volume), audio.currentTime)
     gain.gain.exponentialRampToValueAtTime(.001, audio.currentTime + duration)
     sound.connect(gain).connect(audio.destination)
     sound.start()

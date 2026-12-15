@@ -1,4 +1,4 @@
-﻿import { ControlHint, GameLayout } from '../core/GameLayout'
+﻿import { ControlHint, GameLayout, isInteractiveControl } from '../core/GameLayout'
 import { useEffect, useRef, useState } from 'react'
 import { useStage } from '../core/useStage'
 import { useArcadeAudio } from '../core/useArcadeAudio'
@@ -19,6 +19,7 @@ function isFrame(value: unknown): value is Pong {
 
 export default function PongGame({ online, onEnd }: MatchProps) {
   const audio = useArcadeAudio()
+  const [reduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [mode, setMode] = useState<'bot' | 'local'>('bot')
   const [status, setStatus] = useState(online ? 'playing' : 'idle')
   const [label, setLabel] = useState('0 – 0')
@@ -98,7 +99,7 @@ export default function PongGame({ online, onEnd }: MatchProps) {
     art.fillStyle(0x76adff).fillRoundedRect(28, shown.paddles[0] - 51, 13, 102, 5)
     art.fillStyle(0x75f4a9).fillRoundedRect(width - 41, shown.paddles[1] - 51, 13, 102, 5)
     const points = trail.current
-    if (frame.wait > 0 || !active.current) {
+    if (reduced || frame.wait > 0 || !active.current) {
       for (const point of points) { point.x = shown.x; point.y = shown.y }
     } else {
       const head = points.pop()!
@@ -174,6 +175,7 @@ export default function PongGame({ online, onEnd }: MatchProps) {
 
   return <section onKeyDown={event => {
     if (event.key === 'Escape' && !online) toggle()
+    if (isInteractiveControl(event.target)) return
     if (event.key in targetsByKey) { event.preventDefault(); inputs.current.add(event.key) }
   }} onKeyUp={event => {
     if (!(event.key in targetsByKey)) return
@@ -182,7 +184,7 @@ export default function PongGame({ online, onEnd }: MatchProps) {
     const player = online || mode === 'bot' ? actor : seat
     aim.current[player] = state.current.paddles[player]
   }}>
-    <GameLayout mode={online ? 'En línea' : mode === 'bot' ? 'Contra BOT' : 'Dos jugadores'} controls={<><ControlHint keys={['W','S']}>Mover la paleta</ControlHint><ControlHint keys={['↑','↓']}>Mover la paleta derecha en modo local</ControlHint></>} board={
+    <GameLayout sound mode={online ? 'En línea' : mode === 'bot' ? 'Contra BOT' : 'Dos jugadores'} controls={<><ControlHint keys={['W','S']}>Mover la paleta</ControlHint><ControlHint keys={['↑','↓']}>Mover la paleta derecha en modo local</ControlHint></>} board={
 <div ref={board} className="wide-board" aria-label="Cancha de Pong" tabIndex={0}
       onPointerDown={event => point(event, true)} onPointerMove={event => point(event, false)}
       onPointerUp={event => pointer.current.delete(event.pointerId)} onPointerCancel={event => pointer.current.delete(event.pointerId)} />

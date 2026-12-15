@@ -9,3 +9,7 @@ PC mouse apunta hacia cursor relativo a canvas/cámara; teclado WASD alternativa
 Host simula RNG, pellets, body paths, masa, colisiones, spawn. Guest inputs target angle + boost, nunca coordenadas/masa. Transport: 30Hz host, 10Hz snapshots inicialmente, quantized anchors/path deltas + keyframes acotados, pellets delta IDs y keyframe dividido por protocolo si necesario; cap 8KB por snapshot, medir y ajustar; no enviar todo mapa y cuerpos completos a 60Hz. Interpolar cuerpos y cabezas; resync fiable limitado para mismatch. No fallback Broadcast (cuota); si WebRTC falla modo bots. Host tab hidden/exit no migración, cerrar con aviso. No persistir posiciones, historial ni score online.
 
 Aceptación: crecimiento y giro continuo, boost reduce masa, pickups únicos, colisión cuerpo/borde y head-head consistente, muerte/food/respawn, bots identificados, cámara/minimapa, mobile multitouch, ranking vivo correcto, dos peers y prueba 4/6 con métricas de snapshot bytes/FPS/RTT si entorno permite. No anunciar más humanos que capacidad validada; bajar cap si necesario. No copiar logo, arte ni código de Slither.io.
+
+## Pulido vigente
+
+Radio 1540, velocidad base 92 u/s, objetivo de 420 alimentos y máximo de 500. Los BOT intercalan decisiones de recolección, persecución o huida. En línea se conserva el paquete máximo por snapshot y se prioriza la comida cercana a jugadores vivos. El impulso se codifica en una máscara, y la apariencia local admite color, bandas arcade y degradado neón.

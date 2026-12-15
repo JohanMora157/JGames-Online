@@ -1,10 +1,12 @@
-﻿export const radius = 1300
+﻿export const radius = 1540
+export const baseSpeed = 92
+export const foodTarget = 420
 export const tau = Math.PI * 2
 const colors = [0xbda1ff, 0x75f4a9, 0xffb66c, 0x76adff, 0xff7992]
 type Point = { x: number; y: number }
 export type Worm = {
   id: number; bot: boolean; alias: string; color: number; alive: boolean; x: number; y: number
-  angle: number; mass: number; path: Point[]; respawn: number; trail: number
+  angle: number; mass: number; path: Point[]; respawn: number; trail: number; boosting?: boolean; botAngle?: number
 }
 export type Arena = { worms: Worm[]; pellets: Point[]; seed: number; time: number }
 function random(state: Arena) {
@@ -35,17 +37,25 @@ export function createArena(seed: number, humans = 1, bots = 4): Arena {
     if (index >= humans) worm.bot = true
     state.worms.push(worm)
   }
-  for (let index = 0; index < 300; index++) state.pellets.push(anywhere(state))
+  for (let index = 0; index < foodTarget; index++) state.pellets.push(anywhere(state))
   return state
 }
 
 export function respawnPlayer(state: Arena, id = 0) {
   const player = state.worms[id]
-  if (!player.alive && player.respawn <= state.time) state.worms[id] = { ...spawn(state, id), alias: player.alias, bot: player.bot }
+  if (!player.alive && player.respawn <= state.time) state.worms[id] = { ...spawn(state, id), alias: player.alias, bot: player.bot, color: player.color }
 }
 
 function bot(worm: Worm, state: Arena) {
   if (Math.hypot(worm.x, worm.y) > radius - 165) return Math.atan2(-worm.y, -worm.x)
+  if (worm.id % 3 !== 0) {
+    const rival = state.worms.find(other => other.id !== worm.id && other.alive &&
+      Math.hypot(other.x - worm.x, other.y - worm.y) < (worm.id % 3 === 1 ? 190 : 110))
+    if (rival) {
+      const approach = Math.atan2(rival.y - worm.y, rival.x - worm.x)
+      return approach + (worm.id % 3 === 1 ? Math.PI : .45)
+    }
+  }
   let target = state.pellets[0]
   let closest = Infinity
   for (const pellet of state.pellets) {
@@ -67,11 +77,15 @@ export function tickArena(state: Arena, inputs: readonly ArenaInput[], dt: numbe
   for (const worm of state.worms) {
     if (!worm.alive) continue
     const input = inputs[worm.id]
-    const target = worm.bot ? bot(worm, state) : input?.angle ?? worm.angle
+    if (worm.bot && (worm.botAngle === undefined || (Math.floor(state.time * 30) + worm.id) % 5 === 0)) {
+      worm.botAngle = bot(worm, state)
+    }
+    const target = worm.bot ? worm.botAngle ?? worm.angle : input?.angle ?? worm.angle
     const turn = Math.atan2(Math.sin(target - worm.angle), Math.cos(target - worm.angle))
     worm.angle += Math.max(-3.3 * dt, Math.min(3.3 * dt, turn))
     const fast = !worm.bot && input?.boost && worm.mass > 15
-    const speed = fast ? 175 : 105
+    worm.boosting = !!fast
+    const speed = fast ? 175 : baseSpeed
     worm.x += Math.cos(worm.angle) * speed * dt
     worm.y += Math.sin(worm.angle) * speed * dt
     if (fast) {
@@ -116,5 +130,5 @@ export function tickArena(state: Arena, inputs: readonly ArenaInput[], dt: numbe
     worm.respawn = state.time + 3
     for (let i = 0; i < worm.path.length && state.pellets.length < 500; i += 3) state.pellets.push(worm.path[i])
   }
-  while (state.pellets.length < 300) state.pellets.push(anywhere(state))
+  while (state.pellets.length < foodTarget) state.pellets.push(anywhere(state))
 }
