@@ -125,4 +125,5 @@ Pendientes de lanzamiento: dispositivos físicos y redes distintas, partidas pro
 
 - Migración 009 aplicada desde el SQL Editor autorizado. Se verificó que una sesión anónima puede guardar sugerencias, que los visitantes carecen de acceso directo y que solo el rol de servicio puede reclamar notificaciones.
 - `suggestion-email` desplegada con verificación de JWT y un token privado para el programador. Los secretos del programador quedaron en Vault y el trabajo de Cron está activo. Una sugerencia de prueba se guardó y se comprobó que Cron llega a la función.
-- Las pruebas de lint, typecheck, los 30 casos Vitest y Deno check pasaron tras ajustar la activación. La prueba de entrega necesita una clave de envío utilizable de Resend. La sugerencia permanece en la cola.
+- Las pruebas de lint, typecheck, los 30 casos Vitest y Deno check pasaron tras ajustar la activación. El primer intento falló en la validación de la clave de Resend.
+- Se reemplazó la clave y se cotejó su huella con la guardada en Supabase. La función tomó la sugerencia y Resend rechazó el envío con HTTP 403 por la restricción de su dominio de pruebas: el destinatario difiere del correo de la cuenta conectada. El proyecto de Resend carece de un dominio verificado. La sugerencia se conserva y la entrega sigue pendiente de configurar un remitente compatible.
