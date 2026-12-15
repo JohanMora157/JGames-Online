@@ -102,3 +102,9 @@ Fecha | fase | estado (local/remoto/bloqueado) | commit/branch | comandos y resu
 - Snake y Arena: skins, ojos orientados y efectos; Arena 1540 unidades de radio (+40 % en área), 92 u/s, alimento con interés espacial y bitmask de impulso. Validación de paquete de seis jugadores bajo 8 KB en test. Capturas revisadas con navegador.
 - Tank: tres mapas, cinco proyectiles, recarga 2 s, ayudas, supervivencia y mejor racha. Primera implementación de top 10 mediante replay de Base militar y escritura atómica.
 - Space War: juego local y cooperativo en el registro. Aplicadas migraciones 007/008 y actualizado rank en Supabase Free. Verificados los cuatro tickets, consultas de máximo diez filas, replay elegible de Space War y salas reales públicas y privadas. Dos clientes Edge compartieron una oleada por WebRTC y se verificó la salida de uno. App local con flags de Space War y Tank habilitados. Netlify queda a cargo del propietario.
+
+### Cierre de verificación
+
+En el hito a573084 pasaron lint, typecheck, build, 29 Vitest y GitHub Actions. La corrida global de Edge pasó 19 Playwright. Tras el ajuste final del tráfico compartido se repitieron las seis pruebas afectadas de Traffic y conexiones WebRTC. PostgreSQL nativo aceptó 20 escrituras de Tank desde conexiones independientes y mantuvo exactamente las diez marcas superiores con sus rachas. Contra Supabase Free se verificó también un replay positivo de Space War hasta elegibilidad. Las pruebas de escritura quedaron en PostgreSQL local.
+
+Pendientes de lanzamiento: dispositivos físicos y redes distintas, partidas prolongadas de los modos documentados y una versión puntuable de Traffic con el nuevo generador. El tablero clásico sigue disponible. Netlify queda a cargo del propietario.
