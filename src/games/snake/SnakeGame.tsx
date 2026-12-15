@@ -188,8 +188,8 @@ export default function SnakeGame() {
         }}>Silencio</button>
       </div>
       <RecordForm ranking={ranking} />
-      <p>Mueve la serpiente con las flechas, WASD o deslizando sobre el tablero. Cada alimento vale 10 puntos.</p>
       <div className="snake-pad" aria-label="Controles de dirección">{controls.map(([direction, symbol, label]) => <button key={direction} className={direction} aria-label={label} onClick={() => move(direction)}>{symbol}</button>)}</div>
+      <p>Mueve la serpiente con las flechas, WASD o deslizando sobre el tablero. Cada alimento vale 10 puntos.</p>
     </aside>
   </div>
 }

@@ -1,4 +1,4 @@
-﻿import { createClient } from 'npm:@supabase/supabase-js@2'
+import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { replaySnake, type SnakeTurn } from '../_shared/snake.ts'
 
 import { replayTraffic, type TrafficTurn } from '../_shared/traffic.ts'

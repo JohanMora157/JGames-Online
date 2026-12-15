@@ -3,6 +3,8 @@ import { guestToken, supabase } from '../../services/supabase'
 import type { SnakeTurn } from '../../games/snake/rules'
 import type { TrafficTurn } from '../../../supabase/functions/_shared/traffic'
 
+import { invalidateBoard, readBoard, type BoardId } from './readBoard'
+
 type RankResponse = { status: string; ticket?: string; seed?: number }
 type Status = 'idle' | 'checking' | 'eligible' | 'saving' | 'saved' | 'not_eligible' | 'unavailable'
 
@@ -17,7 +19,7 @@ async function request(body: Record<string, unknown>): Promise<RankResponse> {
   return response.data
 }
 
-export function useRanking(board: 'snake:classic:v1' | 'traffic-racer:solo:v1') {
+export function useRanking(board: BoardId) {
   const [status, setStatus] = useState<Status>('idle')
   const [starting, setStarting] = useState(false)
   const [nickname, setNickname] = useState('')
@@ -63,6 +65,9 @@ export function useRanking(board: 'snake:classic:v1' | 'traffic-racer:solo:v1') 
     const token = generation.current
     setStatus('checking')
     try {
+      const scores = await readBoard(board)
+      if (token !== generation.current) return
+      if (scores.length === 10 && score <= scores[9].score) { setStatus('not_eligible'); return }
       const result = await request({ action: 'qualify', ticket: current.ticket, inputs: current.inputs, tick })
       if (token !== generation.current) return
       candidate.current = result.ticket ?? null
@@ -80,6 +85,7 @@ export function useRanking(board: 'snake:classic:v1' | 'traffic-racer:solo:v1') 
       const result = await request({ action: 'submit', ticket: candidate.current, nickname })
       if (token !== generation.current) return
       candidate.current = null
+      invalidateBoard(board)
       setStatus(result.status === 'saved' || result.status === 'already_saved' ? 'saved' : 'not_eligible')
     } catch {
       if (token === generation.current) setStatus('unavailable')

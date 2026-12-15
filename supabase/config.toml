@@ -1,2 +1,4 @@
+project_id = "jgames-online"
+
 [functions.rank]
-verify_jwt = false
+verify_jwt = true

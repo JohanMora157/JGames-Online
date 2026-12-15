@@ -76,3 +76,9 @@ Fecha | fase | estado (local/remoto/bloqueado) | commit/branch | comandos y resu
 - Los cuatro modos en línea quedaron conectados al catálogo y al lobby compartido. Traffic supervivencia mantiene el mismo tráfico para cada participante. Arena tiene práctica contra BOT, masa, impulso, reaparecer, minimapa, clasificación en vivo y snapshots cuantizados para multijugador.
 - En Supabase Free, Traffic terminó una carrera 1v1 con el mismo estado final en ambos navegadores. El test de capacidad conectó 4 clientes en Traffic y 6 en Arena y confirmó intercambio de snapshots. La primera corrida de capacidad descubrió que los invitados esperaban conexiones entre sí. Se corrigió para usar únicamente el enlace al anfitrión y la segunda corrida pasó.
 - El escenario de seis jugadores cuantizado quedó por debajo de 8 KB en test. Las pruebas de capacidad fueron en contextos aislados de la misma máquina. Siguen pendientes pruebas de latencia en redes distintas, rendimiento en hardware móvil y rondas completas de Arena y Tank en línea.
+
+## Verificación del ranking en Supabase Free
+
+- Se desplegó **rank** desde el código versionado, empaquetado para el editor de Supabase. Se configuró el HMAC mediante Secrets y se conservó la validación JWT en el gateway y en la función.
+- Contra el proyecto real se verificó Auth anónima, lectura de ambos tableros, emisión de ticket y validación terminal de replay elegible en Snake y Traffic Racer. No se publicaron puntuaciones sintéticas.
+- PostgreSQL nativo de pruebas recibió 20 envíos concurrentes desde conexiones independientes. Conservó exactamente los 10 mayores, rechazó empate al corte y aceptó el reintento como idempotente. Salas y consultas públicas usan la base real configurada sin servicios de pago.

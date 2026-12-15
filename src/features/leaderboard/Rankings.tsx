@@ -1,11 +1,11 @@
 ﻿import { useEffect, useState } from 'react'
 import { supabase } from '../../services/supabase'
+import { readBoard, type BoardId, type Entry } from './readBoard'
 
-const boards = [
+const boards: { id: BoardId; title: string }[] = [
   { id: 'snake:classic:v1', title: 'Snake clásico' },
   { id: 'traffic-racer:solo:v1', title: 'Traffic Racer' },
 ]
-type Entry = { rank: number; nickname: string; score: number }
 
 function Board({ id, title }: (typeof boards)[number]) {
   const [entries, setEntries] = useState<Entry[] | null>(null)
@@ -14,10 +14,10 @@ function Board({ id, title }: (typeof boards)[number]) {
   useEffect(() => {
     if (!supabase) return
     const controller = new AbortController()
-    void supabase.rpc('read_top_scores', { p_board: id }).abortSignal(controller.signal).then(result => {
-      if (controller.signal.aborted) return
-      if (result.error) setError(true)
-      else setEntries(result.data)
+    void readBoard(id, controller.signal).then(scores => {
+      if (!controller.signal.aborted) setEntries(scores)
+    }).catch(() => {
+      if (!controller.signal.aborted) setError(true)
     })
     return () => controller.abort()
   }, [id, attempt])
