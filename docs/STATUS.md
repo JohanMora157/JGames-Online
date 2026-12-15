@@ -114,3 +114,9 @@ Pendientes de lanzamiento: dispositivos físicos y redes distintas, partidas pro
 - Traffic Racer abre con la carretera clásica clasificatoria. Las carreteras temáticas conservan la etiqueta de práctica. La solicitud inicial de ranking espera hasta cinco segundos y el panel comunica si esa partida quedó sin clasificación o terminó en cero.
 - En Supabase Free se leyeron los cuatro tableros, se comprobó sesión anónima y se obtuvo una marca elegible de Traffic Racer antes del ajuste de interfaz. El guardado y la poda del top 10 pasaron en PostgreSQL embebido. No se enviaron récords de prueba al ranking público ni se jugó otra partida para comprobar el cambio de interfaz.
 - Lint, typecheck, Vitest y build pasaron en el árbol con ambos ajustes del 15/12. Falta comprobar el envío de un récord real desde el sitio final cuando se configure el origen HTTPS en Supabase.
+
+## 15/12/2026 — Sugerencias
+
+- Se añadió la ruta `/suggestions` y el enlace del menú. La migración 009 crea `suggestions` con acceso privado, tres envíos por sesión anónima en 24 horas y reintento idempotente. La función Edge `suggestion-email` y el SQL de programación procesan la cola con Resend Free.
+- PostgreSQL embebido verificó validación, permisos, duplicados, cuota y reintento del correo. Edge a 360 px verificó navegación, validación, fallo, reintento y confirmación con la API simulada. Pasaron las cinco pruebas de catálogo, los 30 casos Vitest y Deno check. La llamada de correo se comprobó con Resend simulado y el SQL del programador con extensiones simuladas.
+- Activación remota pendiente. La configuración local tiene una clave pública operativa y carece de una contraseña administrativa PostgreSQL utilizable y de un token de administración de Supabase. También falta la clave de envío de Resend y el remitente verificado. Aplicar la migración, configurar los secretos, desplegar la función y programarla según el README, luego confirmar el envío con una sugerencia real.

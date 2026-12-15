@@ -8,6 +8,7 @@ import './style.css'
 const RoomPage = lazy(() => import('./features/lobby/Lobby'))
 const RoomBrowser = lazy(() => import('./features/lobby/Lobby').then(module => ({ default: module.RoomBrowser })))
 const Rankings = lazy(() => import('./features/leaderboard/Rankings'))
+const Suggestions = lazy(() => import('./features/suggestions/Suggestions'))
 const playable = Object.fromEntries(Object.entries(loaders).map(([slug, load]) => [slug, lazy(load)]))
 const filters = ['Todos', 'Individual', 'Online'] as const
 
@@ -40,11 +41,12 @@ function GamePage() {
 }
 
 function App() {
-  return <><header><div className="bar"><Link className="brand" to="/"><b aria-hidden="true">✦</b> JGames <span>Online</span></Link><nav aria-label="Principal"><NavLink end to="/">Juegos</NavLink><NavLink to="/leaderboards">Clasificaciones</NavLink></nav></div></header>
+  return <><header><div className="bar"><Link className="brand" to="/"><b aria-hidden="true">✦</b> JGames <span>Online</span></Link><nav aria-label="Principal"><NavLink end to="/">Juegos</NavLink><NavLink to="/leaderboards">Clasificaciones</NavLink><NavLink to="/suggestions">Sugerencias</NavLink></nav></div></header>
     <main><Routes>
       <Route path="/" element={<Catalog />} />
       <Route path="/games/:slug" element={<GamePage />} />
       <Route path="/leaderboards" element={<Suspense fallback={<p role="status">Cargando clasificaciones…</p>}><Rankings /></Suspense>} />
+      <Route path="/suggestions" element={<Suspense fallback={<p role="status">Cargando formulario…</p>}><Suggestions /></Suspense>} />
       <Route path="/room/:code" element={<Suspense fallback={<p role="status">Cargando sala…</p>}><RoomPage /></Suspense>} />
       <Route path="*" element={<Missing />} />
     </Routes></main>

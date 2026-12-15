@@ -41,6 +41,13 @@ El archivo `netlify.toml` define Node 24, el comando de build y el directorio `d
 
 La documentación de arquitectura, reglas, permisos y aceptación está en [docs/00-index.md](docs/00-index.md).
 
+## Sugerencias y correo
+
+1. Aplica `20261215000100_suggestions.sql` en el proyecto Supabase. Con la URL pública y la clave publishable del mismo proyecto, el enlace **Sugerencias** ya puede guardar mensajes. Usa la sesión anónima existente, admite hasta tres mensajes cada 24 horas por invitado y mantiene el contenido privado.
+2. Para recibir un correo por cada sugerencia, usa [Resend Free](https://resend.com/pricing). Verifica un dominio remitente propio y crea una clave de solo envío. En **Edge Functions → Secrets** configura `RESEND_API_KEY`, `SUGGESTION_EMAIL_FROM`, `SUGGESTION_EMAIL_TO` con el buzón del propietario y `SUGGESTION_EMAIL_WORKER_TOKEN` con un valor aleatorio de al menos 32 caracteres. Deja estas variables fuera de Netlify.
+3. Despliega `suggestion-email` con `supabase functions deploy suggestion-email --no-verify-jwt`. La función autentica al programador con el token privado propio. En [Supabase Vault](https://supabase.com/docs/guides/database/vault), guarda la URL del proyecto con el nombre `suggestion_project_url` y el mismo token con el nombre `suggestion_email_worker_token`. Ejecuta [el SQL de programación](supabase/operations/schedule-suggestion-email.sql) como administrador. Cada minuto se revisa la cola y se llama a la función solo si hay envíos listos.
+4. Envía una sugerencia real, confirma el mensaje de éxito, revisa la fila en `suggestions` y comprueba el correo. `email_sent_at` confirma que Resend aceptó el envío. Si falla temporalmente, la sugerencia queda guardada y se reintenta después de diez minutos. Si la cuenta Free supera su cuota de 100 correos diarios o 3.000 al mes, la cola espera a que el proveedor acepte más envíos.
+
 ## Modos del pulido y activación
 
 Snake clásico y Traffic Racer conservan sus replays v1. Las carreteras temáticas son de práctica. La supervivencia clasificatoria de Tank Battle se juega en Base militar y puntúa 100 por enemigo más 25 por la mejor racha. Space War valida el individual con una semilla firmada y una repetición de controles.

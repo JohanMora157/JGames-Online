@@ -2,3 +2,6 @@ project_id = "jgames-online"
 
 [functions.rank]
 verify_jwt = true
+
+[functions.suggestion-email]
+verify_jwt = false

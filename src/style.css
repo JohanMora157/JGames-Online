@@ -74,6 +74,13 @@ header{border-bottom:1px solid var(--border);background:#151923}.bar,main,footer
 .game-touch .filters{justify-content:center;margin:0;flex-wrap:wrap}
 .game-touch .snake-pad{margin-inline:auto}
 .game-touch .tank-controls{gap:8px}
+
+.suggestion-form{display:grid;gap:10px;max-width:580px}
+.suggestion-form textarea{width:100%;min-height:120px;padding:12px;resize:vertical;font:inherit;color:inherit;background:#10131b;border:1px solid var(--border);border-radius:8px}
+.suggestion-form textarea:focus-visible{outline:2px solid #76adff;outline-offset:2px}
+.suggestion-form small{color:var(--muted)}
+.suggestion-form button{justify-self:start}
+.suggestion-form p{margin:0}
 .game-stage:fullscreen{align-content:center;gap:6px}
 .game-stage:fullscreen .wide-board{width:min(100%,calc(76vh * 16 / 9))}
 .game-stage:fullscreen .tank-board{width:min(100%,calc(76vh * 3 / 2))}
