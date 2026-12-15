@@ -35,7 +35,7 @@ function GamePage() {
   const Game = playable[game.slug]
   return <section className="game"><Link to="/">← Juegos</Link><h1>{game.title}</h1>
     <Suspense fallback={<p role="status">Cargando juego…</p>}>{Game ? <GameBoundary key={game.slug}><Game /></GameBoundary> : <p role="status">Este juego aún está en desarrollo.</p>}</Suspense>
-    {game.slug !== 'snake' && <Suspense fallback={<p role="status">Cargando salas…</p>}><RoomBrowser game={game.slug} /></Suspense>}
+    {game.slug !== 'snake' && (game.slug !== 'space-war' || import.meta.env.VITE_SPACE_BACKEND === 'true') && <Suspense fallback={<p role="status">Cargando salas…</p>}><RoomBrowser game={game.slug} /></Suspense>}
   </section>
 }
 

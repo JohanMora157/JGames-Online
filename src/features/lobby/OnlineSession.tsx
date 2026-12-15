@@ -3,9 +3,11 @@ import { supabase } from '../../services/supabase'
 import { openFallback } from '../../multiplayer/fallback'
 import { openRoomTransport } from '../../multiplayer/roomTransport'
 import type { MatchLink } from '../../games/core/match'
+import { maps, mapIds } from '../../games/tank-battle/maps'
 import type { Room } from './rooms'
 
 const adapters = {
+  'space-war': lazy(() => import('../../games/space-war/SpaceGame')),
   pong: lazy(() => import('../../games/pong/PongGame')),
   'traffic-racer': lazy(() => import('../../games/traffic-racer/TrafficGame')),
   'tank-battle': lazy(() => import('../../games/tank-battle/TankGame')),
@@ -17,6 +19,7 @@ export function OnlineSession({ room, start, rematch, busy }: {
 }) {
   const [network, setNetwork] = useState<Record<string, string>>({})
   const [ended, setEnded] = useState(false)
+  const [preset, setPreset] = useState('random')
   const [lease, setLease] = useState<number | null>(null)
   const [fallbackNotice, setFallbackNotice] = useState('')
   const fallbackAllowed = import.meta.env.VITE_REALTIME_FALLBACK === 'true' && room.members.length === 2 && (room.game === 'pong' || room.game === 'traffic-racer')
@@ -46,6 +49,7 @@ export function OnlineSession({ room, start, rematch, busy }: {
 
   const link = useMemo<MatchLink>(() => ({
     host: me === host,
+    preset,
     me,
     players: rosterKey.split(','),
     present(peer) { return networkRef.current[peer] !== 'failed' && roomDetails.current.members.some(member => member.peer === peer) },
@@ -54,7 +58,7 @@ export function OnlineSession({ room, start, rematch, busy }: {
       receiver.current = callback
       return () => { receiver.current = null }
     },
-  }), [me, host, rosterKey])
+  }), [me, host, rosterKey, preset])
   const peers = (room.roster ?? room.members).filter(member => room.me === room.host ? member.peer !== room.me : member.peer === room.host)
   const failed = peers.some(member => network[member.peer] === 'failed')
   const connected = peers.length >= 1 && peers.every(member => network[member.peer] === 'connected')
@@ -89,6 +93,10 @@ export function OnlineSession({ room, start, rematch, busy }: {
     {fallbackAllowed && failed && !lease && room.me === room.host && room.status === 'waiting' && <button onClick={() => void reserve()}>Probar conexión limitada</button>}
     {fallbackNotice && <p role="status">{fallbackNotice}</p>}
     {!failed && peers.length > 0 && <p>{lease ? (connected ? 'Conexión limitada · hasta 5 minutos' : 'Estableciendo conexión limitada…') : connected ? 'Conexión directa lista' : 'Estableciendo conexión directa…'}</p>}
+    {room.status === 'waiting' && room.me === room.host && room.game === 'tank-battle' && <label>Mapa <select value={preset} onChange={event => setPreset(event.target.value)}>
+      <option value="random">Aleatorio</option>
+      {mapIds.map(id => <option key={id} value={id}>{maps[id].title}</option>)}
+    </select></label>}
     {room.status === 'waiting' && room.me === room.host && <button disabled={busy || !connected || !room.members.every(member => member.ready)} onClick={start}>Iniciar partida</button>}
     {playing && <Suspense fallback={<p role="status">Cargando partida…</p>}>
       <Game online={link} onEnd={() => setEnded(true)} />

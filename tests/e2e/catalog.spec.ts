@@ -3,7 +3,7 @@ for (const [width, height] of [[360,800],[390,844],[768,1024],[1366,768],[1920,1
   test(`catalog and navigation at ${width}×${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await page.goto('/')
-    await expect(page.locator('.card')).toHaveCount(5)
+    await expect(page.locator('.card')).toHaveCount(6)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
     await page.getByRole('button', { name: 'Online', exact: true }).click()
     await expect(page.locator('.card')).toHaveCount(4)

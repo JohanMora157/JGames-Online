@@ -1,7 +1,7 @@
 ﻿import { expect, test } from '@playwright/test'
 import type {} from './support/match'
 
-for (const game of ['pong', 'tank', 'traffic', 'arena']) {
+for (const game of ['pong', 'tank', 'traffic', 'arena', 'space']) {
   test(`${game} exchanges inputs and snapshots between two online game clients`, async ({ browser }) => {
     const host = await browser.newPage()
     const guest = await browser.newPage()
@@ -17,6 +17,10 @@ for (const game of ['pong', 'tank', 'traffic', 'arena']) {
       await expect(guest.locator('canvas')).toHaveCount(1)
       await expect.poll(() => host.evaluate(() => window.jgamesMatch.frames())).toBeGreaterThan(2)
       await expect.poll(() => guest.evaluate(() => window.jgamesMatch.frames())).toBeGreaterThan(2)
+      if (game === 'space') {
+        await expect(host.getByText(/Oleada 1/)).toBeVisible()
+        await expect(guest.getByText(/Oleada 1/)).toBeVisible()
+      }
     } finally { await Promise.all([host.close(), guest.close()]) }
   })
 }

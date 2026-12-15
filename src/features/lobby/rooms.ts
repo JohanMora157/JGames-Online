@@ -1,5 +1,5 @@
 ﻿import { guestToken, supabase } from '../../services/supabase'
-export type MultiplayerGame = 'pong' | 'traffic-racer' | 'tank-battle' | 'snake-arena'
+export type MultiplayerGame = 'pong' | 'traffic-racer' | 'tank-battle' | 'snake-arena' | 'space-war'
 export type Member = { peer: string; alias: string; seat: number; ready: boolean }
 export type Room = {
   id: string; code: string; game: MultiplayerGame; visibility: 'public' | 'private'

@@ -1,5 +1,5 @@
 ﻿import { expect, test } from '@playwright/test'
-for (const [slug, expected] of [['pong', 'Primero en llegar a 7'], ['tank-battle', 'Combate en curso'], ['snake-arena', 'En la arena']]) {
+for (const [slug, expected] of [['pong', 'Primero en llegar a 7'], ['tank-battle', 'Combate en curso'], ['snake-arena', 'En la arena'], ['space-war', 'Misión en curso']]) {
   test(`${slug} starts, pauses, resets and exits on mobile`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/games/' + slug)
@@ -14,3 +14,11 @@ for (const [slug, expected] of [['pong', 'Primero en llegar a 7'], ['tank-battle
     await expect(page.locator('canvas')).toHaveCount(0)
   })
 }
+
+test('Space War keeps mobile firing and steering together on the first screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/games/space-war')
+  const fire = page.getByRole('button', { name: 'Disparar', exact: true })
+  await expect(fire).toBeInViewport()
+  await expect(page.getByLabel('Sector de Space War')).toBeInViewport()
+})

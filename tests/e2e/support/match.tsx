@@ -3,11 +3,12 @@ import PongGame from '../../../src/games/pong/PongGame'
 import TankGame from '../../../src/games/tank-battle/TankGame'
 import TrafficGame from '../../../src/games/traffic-racer/TrafficGame'
 import ArenaGame from '../../../src/games/snake-arena/ArenaGame'
+import SpaceGame from '../../../src/games/space-war/SpaceGame'
 import { connectPeer, type Signal } from '../../../src/multiplayer/peer'
 import type { MatchLink } from '../../../src/games/core/match'
 import '../../../src/style.css'
 
-const games = { pong: PongGame, tank: TankGame, traffic: TrafficGame, arena: ArenaGame }
+const games = { pong: PongGame, tank: TankGame, traffic: TrafficGame, arena: ArenaGame, space: SpaceGame }
 const url = new URL(window.location.href)
 const host = url.searchParams.get('side') === 'host'
 const game = url.searchParams.get('game') as keyof typeof games
