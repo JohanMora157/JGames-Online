@@ -3,6 +3,9 @@ import { guestToken, supabase } from '../../services/supabase'
 import type { SnakeTurn } from '../../games/snake/rules'
 import type { TrafficTurn } from '../../../supabase/functions/_shared/traffic'
 
+import type { TankTurn } from '../../../supabase/functions/_shared/tanks'
+import type { SpaceTurn } from '../../../supabase/functions/_shared/space'
+
 import { invalidateBoard, readBoard, type BoardId } from './readBoard'
 
 type RankResponse = { status: string; ticket?: string; seed?: number }
@@ -24,7 +27,7 @@ export function useRanking(board: BoardId) {
   const [starting, setStarting] = useState(false)
   const [nickname, setNickname] = useState('')
   const generation = useRef(0)
-  const run = useRef<{ ticket: string; inputs: (SnakeTurn | TrafficTurn)[] } | null>(null)
+  const run = useRef<{ ticket: string; inputs: (SnakeTurn | TrafficTurn | SpaceTurn | TankTurn)[] } | null>(null)
   const candidate = useRef<string | null>(null)
 
   useEffect(() => () => { generation.current++ }, [])
@@ -54,7 +57,7 @@ export function useRanking(board: BoardId) {
     }
   }
 
-  function log(turn: SnakeTurn | TrafficTurn) {
+  function log(turn: SnakeTurn | TrafficTurn | SpaceTurn | TankTurn) {
     run.current?.inputs.push(turn)
   }
 

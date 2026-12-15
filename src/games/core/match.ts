@@ -1,5 +1,6 @@
 ﻿export type MatchLink = {
   host: boolean
+  preset?: string
   me: string
   players: readonly string[]
   present?: (peer: string) => boolean

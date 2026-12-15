@@ -1,15 +1,20 @@
-import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
+﻿import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { replaySnake, type SnakeTurn } from '../_shared/snake.ts'
 
 import { replayTraffic, type TrafficTurn } from '../_shared/traffic.ts'
 
-const boards = ['snake:classic:v1', 'traffic-racer:solo:v1']
+import { parseSpaceInput, replaySpace, type SpaceTurn } from '../_shared/space.ts'
+
+import { parseTankTurn, replayTank, type TankTurn } from '../_shared/tanks.ts'
+
+const tankBoard = 'tank-battle:survival:v1'
+const boards = ['snake:classic:v1', 'traffic-racer:solo:v1', 'space-war:solo:v1', tankBoard]
 const encoder = new TextEncoder()
 const decoder = new TextDecoder()
 const ttl = 20 * 60_000
 type Ticket = {
   run: string; sub: string; board: string; seed: number
-  issued: number; expires: number; score?: number
+  issued: number; expires: number; score?: number; bestStreak?: number
 }
 
 function encode(bytes: Uint8Array) {
@@ -77,24 +82,30 @@ Deno.serve(async request => {
     const ticket = await verify(body.ticket, key, data.user.id, now)
     if (!ticket) return send({ status: 'invalid_ticket' }, 400)
     if (body.action === 'qualify') {
+      const tank = ticket.board === tankBoard
       const snake = ticket.board === 'snake:classic:v1'
+      const space = ticket.board === 'space-war:solo:v1'
       if (ticket.score !== undefined || !Number.isSafeInteger(body.tick) || !Array.isArray(body.inputs) ||
-          body.inputs.length > 4096 || !body.inputs.every((input: (SnakeTurn | TrafficTurn) | null) =>
-            input && Number.isInteger(input.tick) && (snake
+          body.inputs.length > 4096 || !body.inputs.every((input: (SnakeTurn | TrafficTurn | SpaceTurn | TankTurn) | null) =>
+            input && Number.isInteger(input.tick) && (tank ? parseTankTurn(input) !== null : space ? parseSpaceInput(input) !== null : snake
               ? 'direction' in input && ['up','down','left','right'].includes(input.direction)
               : 'deltaLane' in input && (input.deltaLane === -1 || input.deltaLane === 1)))) {
         return send({ status: 'invalid_replay' }, 400)
       }
-      const result = snake ? replaySnake(ticket.seed, body.inputs, body.tick) : replayTraffic(ticket.seed, body.inputs, body.tick)
+      const result = tank ? replayTank(body.inputs, body.tick) : space ? replaySpace(ticket.seed, body.inputs, body.tick) : snake ? replaySnake(ticket.seed, body.inputs, body.tick) : replayTraffic(ticket.seed, body.inputs, body.tick)
       if (!result || now - ticket.issued + 250 < result.minimumDurationMs) return send({ status: 'invalid_replay' }, 400)
       const ranking = await client.rpc('read_top_scores', { p_board: ticket.board })
       if (ranking.error) return send({ status: 'unavailable' }, 503)
       if (result.score <= 0 || (ranking.data.length === 10 && result.score <= ranking.data[9].score)) return send({ status: 'not_eligible' })
-      return send({ status: 'eligible', ticket: await sign({ ...ticket, score: result.score, expires: Math.min(ticket.expires, now + 300_000) }, key) })
+      const bestStreak = 'bestStreak' in result && typeof result.bestStreak === 'number' ? result.bestStreak : undefined
+      return send({ status: 'eligible', ticket: await sign({ ...ticket, score: result.score, bestStreak, expires: Math.min(ticket.expires, now + 300_000) }, key) })
     }
     const nickname = typeof body.nickname === 'string' ? body.nickname.trim().normalize('NFC') : ''
     if (!ticket.score || !/^[\p{L}\p{N}_ -]{1,24}$/u.test(nickname)) return send({ status: 'invalid_record' }, 400)
-    const saved = await client.rpc('insert_top_score', { p_board: ticket.board, p_run: ticket.run, p_nickname: nickname, p_score: ticket.score })
+    const record = { p_run: ticket.run, p_nickname: nickname, p_score: ticket.score }
+    const saved = ticket.board === tankBoard
+      ? await client.rpc('insert_tank_score', { ...record, p_best_streak: ticket.bestStreak })
+      : await client.rpc('insert_top_score', { ...record, p_board: ticket.board })
     if (saved.error) return send({ status: 'unavailable' }, 503)
     return send({ status: saved.data })
   } catch {

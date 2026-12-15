@@ -8,6 +8,7 @@ it('keeps ten scores, rejects ties and direct client writes, and deduplicates sa
     await db.exec('create role anon; create role authenticated; create role service_role')
     await db.exec(readFileSync(new URL('../../../supabase/migrations/20261214000100_leaderboards.sql', import.meta.url), 'utf8'))
     await db.exec(readFileSync(new URL('../../../supabase/migrations/20261214000200_rank_quota.sql', import.meta.url), 'utf8'))
+    await db.exec(readFileSync(new URL('../../../supabase/migrations/20261214000800_tank_survival.sql', import.meta.url), 'utf8'))
     const board = 'snake:classic:v1'
     await db.exec('set role service_role')
     const run = (id: number) => '00000000-0000-4000-8000-' + id.toString().padStart(12, '0')
@@ -26,6 +27,14 @@ it('keeps ten scores, rejects ties and direct client writes, and deduplicates sa
     await expect(submit(23, 999)).rejects.toThrow('permission denied')
     await db.exec('reset role')
     expect((await db.query('select * from public.leaderboard_entries')).rows).toHaveLength(10)
+    await db.exec('set role service_role')
+    for (let i = 1; i <= 13; i++) {
+      await db.query('select public.insert_tank_score($1, $2, $3, $4)', [run(100 + i), 'Tank', i * 125, i])
+    }
+    await db.exec('set role anon')
+    const tank = await db.query<{ best_streak: number }>('select * from public.read_tank_scores()')
+    expect(tank.rows.map(row => row.best_streak)).toEqual([13, 12, 11, 10, 9, 8, 7, 6, 5, 4])
+    await expect(db.query('select public.insert_tank_score($1,$2,$3,$4)', [run(150), 'Tank', 125, 1])).rejects.toThrow('permission denied')
   } finally {
     await db.close()
   }

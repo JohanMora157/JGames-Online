@@ -7,3 +7,9 @@ PC WASD movimiento, mouse apuntar, clic/space disparar (fallback teclado flechas
 Host simula física, HP, proyectiles, RNG, rondas y ganador. Inputs normalizados move x/y, angle, fire, seq; clamp vector, cooldown server/host, ignorar comandos imposibles. Snapshot players x/y/angle/hp, bullets acotados, round/score; reliable fin y eventos clave. No fallback Realtime inicial; si ICE falla, ofrecer bot. No persistir victoria. Disconnected guest pierde tras gracia; host desconecta finaliza sin resultado oficial.
 
 Aceptación: colisión paredes, cooldown y velocidad, 3 hits, best of 3, empate, bot, touch move+fire, online dos peers ven mismo HP/ronda/ganador, no disparo/HP spoof, cleanup. Probar 4 solo si recursos y protocolo soportan FFA explícito; no anunciar modalidad no implementada.
+
+## Pulido vigente
+
+Tres arenas de 1080×720, con cobertura simétrica y aparición despejada, bloquean movimiento y proyectiles. La decoración queda fuera de la colisión. Cada tanque lleva cinco proyectiles, repone uno cada dos segundos y conserva un enfriamiento de 450 ms. El anfitrión selecciona el mapa online y sincroniza la munición y los efectos de cohete, escudo, reparación, velocidad y recarga.
+
+La supervivencia clasificatoria usa Base militar. El score equivale a 100 por enemigo más 25 por mejor racha, con un límite de 36.000 ticks. Se guardan diez marcas como máximo y la mejor racha se muestra junto al score. Las partidas de duelo online permanecen casuales.
