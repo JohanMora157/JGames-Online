@@ -1,11 +1,11 @@
-﻿import { ControlHint, GameLayout } from '../core/GameLayout'
+﻿import { ControlHint, GameLayout, isInteractiveControl } from '../core/GameLayout'
 import { useEffect, useRef, useState } from 'react'
 import Phaser from 'phaser'
 import { useRanking } from '../../features/leaderboard/useRanking'
 import { RecordForm } from '../../features/leaderboard/RecordForm'
-import { createTraffic, stepTraffic, type LaneChange, type Traffic } from '../../../supabase/functions/_shared/traffic'
+import { createTraffic, stepTraffic, type LaneChange } from '../../../supabase/functions/_shared/traffic'
 
-import { createRoadRun, roadNames, stepRoadRun, vehicles, type Road, type RoadRun } from '../../../supabase/functions/_shared/roadRun'
+import { createRoadRun, keepFairSharedRow, roadNames, stepRoadRun, vehicles, type Road, type RoadRun } from '../../../supabase/functions/_shared/roadRun'
 
 const laneX = (lane: number, lanes = 3) => 30 + (lane + .5) * 420 / lanes
 const scenery = {
@@ -16,27 +16,11 @@ const scenery = {
 }
 
 import type { MatchProps } from '../core/match'
-import { record, useMatchSync, within } from '../core/useMatchSync'
-
-type TrafficFrame = { racers: Traffic[]; winner: number | null }
-function parseLane(value: unknown) { return within(value, 0, 2) && Number.isInteger(value) ? value : null }
-function parseRace(value: unknown): TrafficFrame | null {
-  const frame = record(value)
-  if (!frame || !Array.isArray(frame.racers) || frame.racers.length < 2 || frame.racers.length > 4 ||
-    (frame.winner !== null && !within(frame.winner, -1, 3))) return null
-  const valid = frame.racers.every(racer => {
-    const row = record(racer)
-    return row && within(row.distance, 0, 500_000) && parseLane(row.lane) !== null && Array.isArray(row.cars) &&
-      row.cars.length < 35 && row.cars.every(car => {
-        const item = record(car)
-        return item && parseLane(item.lane) !== null && within(item.y, -100, 800)
-      })
-  })
-  return valid ? value as TrafficFrame : null
-}
+import { useMatchSync } from '../core/useMatchSync'
+import { packRace, parseLane, parseRace, type TrafficFrame } from './network'
 
 export default function TrafficGame({ online, onEnd }: MatchProps) {
-  const sync = useMatchSync(online, 'traffic', parseLane, parseRace)
+  const sync = useMatchSync<number, TrafficFrame, TrafficFrame | ReturnType<typeof packRace>>(online, 'traffic', parseLane, parseRace, 2)
   const desired = useRef(1)
   const seat = online ? online.players.indexOf(online.me) : 0
   const seed = useRef(crypto.getRandomValues(new Uint32Array(1))[0])
@@ -56,7 +40,8 @@ export default function TrafficGame({ online, onEnd }: MatchProps) {
   const [ready, setReady] = useState(false)
   const [status, setStatus] = useState(online ? 'racing' : 'idle')
   const [score, setScore] = useState(0)
-  const [road, setRoad] = useState<Road | 'classic'>('classic')
+  const [rivals, setRivals] = useState<string[]>([])
+  const [road, setRoad] = useState<Road | 'classic'>('highway')
   const [lanes, setLanes] = useState<3 | 4 | 5>(3)
   const [playingRoad, setPlayingRoad] = useState<Road | null>(null)
   const route = useRef<RoadRun | null>(null)
@@ -96,6 +81,8 @@ export default function TrafficGame({ online, onEnd }: MatchProps) {
   useEffect(() => {
     let accumulator = 0
     let previousScore = 0
+    let rivalsClock = 0
+    let rivalSummary = ''
     let playerX = laneX(1)
     let art: Phaser.GameObjects.Graphics
     const instance = new Phaser.Game({
@@ -118,12 +105,13 @@ export default function TrafficGame({ online, onEnd }: MatchProps) {
               accumulator += Math.min(delta, 100)
               while (accumulator >= 1000 / 30 && race.current.winner === null) {
                 accumulator -= 1000 / 30
-                const racers = race.current.racers.map((racer, index) => {
+                const advanced = race.current.racers.map((racer, index) => {
                   if (index !== seat && online.present?.(online.players[index]) === false) return { ...racer, status: 'lost' as const }
                   const target = index === seat ? desired.current : channel.inputs.current.get(online.players[index])?.value ?? 1
                   const direction = Math.sign(target - racer.lane)
                   return stepTraffic(racer, direction === -1 || direction === 1 ? direction : undefined)
                 })
+                const racers = keepFairSharedRow(advanced)
                 const alive = racers.flatMap((racer, index) => racer.status === 'active' ? [index] : [])
                 let winner: number | null = null
                 if (alive.length === 1) winner = alive[0]
@@ -133,9 +121,20 @@ export default function TrafficGame({ online, onEnd }: MatchProps) {
                 }
                 race.current = { racers, winner }
               }
-              channel.send(delta, race.current, race.current.winner !== null)
+              const compact = online.players.every(peer => peer === online.me || channel.inputs.current.get(peer)?.revision === 2)
+              channel.send(delta, () => compact ? packRace(race.current) : race.current, race.current.winner !== null)
             }
             model.current = race.current.racers[seat]
+            rivalsClock += delta
+            if (rivalsClock >= 140) {
+              rivalsClock = 0
+            const standings = race.current.racers.flatMap((racer, index) => index === seat ? [] : [
+              'Rival ' + (index + 1) + ' · ' + Math.floor(racer.distance / 100) * 10 + ' pts · ' +
+              (racer.status === 'active' ? 'En carrera' : 'Fuera'),
+            ])
+            const summary = standings.join('|')
+            if (summary !== rivalSummary) { rivalSummary = summary; setRivals(standings) }
+            }
             if (race.current.winner !== null) {
               setPhase('finished')
               setStatus(race.current.winner < 0 ? 'tie' : race.current.winner === seat ? 'won' : 'lost')
@@ -209,10 +208,12 @@ export default function TrafficGame({ online, onEnd }: MatchProps) {
 
   return <div className="game-input" onKeyDown={event => {
     if (event.key === 'Escape' && !online && (status === 'racing' || status === 'paused')) setPhase(status === 'racing' ? 'paused' : 'racing')
+    if (isInteractiveControl(event.target)) return
     if (event.key === 'ArrowLeft' || event.key.toLowerCase() === 'a') { event.preventDefault(); steer(-1) }
     if (event.key === 'ArrowRight' || event.key.toLowerCase() === 'd') { event.preventDefault(); steer(1) }
   }}>
-    <GameLayout mode={online ? 'En línea' : playingRoad ? roadNames[playingRoad] : 'Carrera individual'} ranked={!online && !playingRoad} controls={<><ControlHint keys={['A','D','←','→']}>Cambiar de carril</ControlHint></>} board={
+    <GameLayout touch={<div className="filters"><button aria-label="Cambiar a la izquierda" onClick={() => steer(-1)}>←</button><button aria-label="Cambiar a la derecha" onClick={() => steer(1)}>→</button></div>}
+      mode={online ? 'En línea' : playingRoad ? roadNames[playingRoad] : 'Carrera individual'} ranked={!online && !playingRoad} controls={<><ControlHint keys={['A','D','←','→']}>Cambiar de carril</ControlHint></>} board={
 <div ref={board} className="snake-board traffic-board" tabIndex={0} aria-label="Carretera de Traffic Racer" />
     } panel={<>
 <strong>Distancia: {score}</strong>
@@ -231,7 +232,7 @@ export default function TrafficGame({ online, onEnd }: MatchProps) {
         {(status === 'racing' || status === 'paused') && <button onClick={() => setPhase(status === 'racing' ? 'paused' : 'racing')}>{status === 'racing' ? 'Pausar' : 'Continuar'}</button>}
       </div>}
       {!online && !playingRoad && <RecordForm ranking={ranking} />}
-      <div className="filters"><button aria-label="Cambiar a la izquierda" onClick={() => steer(-1)}>←</button><button aria-label="Cambiar a la derecha" onClick={() => steer(1)}>→</button></div>
+      {online && rivals.length > 0 && <ul>{rivals.map(text => <li key={text.split(' · ')[0]}>{text}</li>)}</ul>}
       <p>Esquiva los autos con A/D, las flechas o los botones táctiles.</p>
     </>} />
   </div>

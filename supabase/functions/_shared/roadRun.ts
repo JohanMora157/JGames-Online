@@ -1,4 +1,4 @@
-﻿import type { LaneChange } from './traffic'
+﻿import type { LaneChange, Traffic } from './traffic'
 
 export const roadNames = { highway: 'Autopista', city: 'Ciudad', desert: 'Desierto', rural: 'Ruta rural' }
 export type Road = keyof typeof roadNames
@@ -27,7 +27,7 @@ export function createRoadRun(seed: number, lanes: 3 | 4 | 5, road: Road): RoadR
 }
 
 // A bit per lane in each cooldown bucket. Waiting and changing lanes use the same discrete rules as the game.
-export function reachableRoad(lanes: number, tick: number, cars: readonly RoadCar[], lane: number, cooldown: number) {
+export function reachableRoad(lanes: number, tick: number, cars: readonly RoadCar[], lane: number, cooldown: number, halfCollision?: number) {
   let frontier = new Uint32Array(cooldownTicks)
   let next = new Uint32Array(cooldownTicks)
   const roadMask = (1 << lanes) - 1
@@ -37,7 +37,7 @@ export function reachableRoad(lanes: number, tick: number, cars: readonly RoadCa
     let blocked = 0
     const speed = speedAt(++tick)
     traffic = traffic.map(car => advance(car, speed)).filter(car => car.y < 720)
-    for (const car of traffic) if (hit(car)) blocked |= 1 << car.lane
+    for (const car of traffic) if (halfCollision === undefined ? hit(car) : Math.abs(car.y - playerY) < halfCollision) blocked |= 1 << car.lane
     const open = roadMask & ~blocked
     next.fill(0)
     for (let remaining = 0; remaining < cooldownTicks; remaining++) {
@@ -78,4 +78,20 @@ export function stepRoadRun(state: RoadRun, change?: LaneChange): RoadRun {
     nextSpawn += Math.max(24, 46 - Math.floor(tick / 450)) + ((seed >>> 24) % 12)
   }
   return { ...state, tick, lane, cooldown, distance: state.distance + speed, seed, nextSpawn, cars, lost }
+}
+
+// All live racers share one generated row. Reject it for everyone if it removes a previously reachable path.
+export function keepFairSharedRow(racers: Traffic[]): Traffic[] {
+  const leader = racers.find(racer => racer.status === 'active' && racer.cars.some(car => car.y === -50))
+  if (!leader) return racers
+  const current = leader.cars.map(car => ({ ...car, kind: 0 }))
+  const previous = current.filter(car => car.y !== -50)
+  const unsafe = racers.some(racer => {
+    if (racer.status !== 'active' || racer.tick !== leader.tick) return false
+    const cooldown = Math.max(0, cooldownTicks - 1 - (racer.tick - racer.lastChange))
+    return !reachableRoad(3, leader.tick, current, racer.lane, cooldown, 68) &&
+      reachableRoad(3, leader.tick, previous, racer.lane, cooldown, 68)
+  })
+  return unsafe ? racers.map(racer => racer.tick === leader.tick
+    ? { ...racer, cars: racer.cars.filter(car => car.y !== -50) } : racer) : racers
 }

@@ -40,3 +40,9 @@ El proyecto verificado recibió las migraciones desde SQL Editor. La CLI puede r
 El archivo `netlify.toml` define Node 24, el comando de build y el directorio `dist`. `public/_redirects` habilita acceso directo a rutas SPA. Configura las variables públicas en el sitio Free y conecta `main` para producción después de completar la aceptación. Usa `develop` como rama de integración. Las credenciales administrativas y el secreto HMAC se administran en Supabase. Añade la URL HTTPS final a RANK_ALLOWED_ORIGINS en Edge Functions para habilitar el ranking desde ese origen.
 
 La documentación de arquitectura, reglas, permisos y aceptación está en [docs/00-index.md](docs/00-index.md).
+
+## Modos del pulido y activación
+
+Snake clásico y Traffic Racer conservan sus replays v1. Las carreteras temáticas son de práctica. La supervivencia clasificatoria de Tank Battle se juega en Base militar y puntúa 100 por enemigo más 25 por la mejor racha. Space War valida el individual con una semilla firmada y una repetición de controles.
+
+En una instancia con las seis migraciones iniciales, aplica 007 y 008 en orden y despliega la función Edge rank actualizada. Comprueba un ticket anónimo y una sala Space War con dos clientes antes de habilitar VITE_SPACE_BACKEND y VITE_TANK_RANKED en el despliegue del cliente. El resultado cooperativo vive en la sala.

@@ -1,4 +1,4 @@
-# Traffic Racer — `traffic-racer`
+﻿# Traffic Racer — `traffic-racer`
 
 Inspiración juegos antiguos de celular: carretera vertical vista superior, jugador cerca de parte inferior, tráfico baja hacia jugador; carriles visibles, autos originales con siluetas distintas, scrolling fluido. 3 carriles, canvas portrait 480x720 lógico, hitboxes algo menores que arte. Movimiento lateral entre carriles con easing visual, lógica determinista enteros/fixed point. Flechas A/D o izquierda/derecha; botones táctiles izquierda/derecha y swipe opcional. Cambio carril con cooldown 150ms, no salir de carretera. Velocidad automática inicial, crece con distancia, cap; tráfico generado por PRNG. Spawn por filas/patrones con al menos ruta alcanzable (considerar cooldown y separación), evitar paredes imposibles y aparición sobre jugador. Colisión fin, mostrar distancia/puntos, reiniciar. Efectos de motor opcionales, mute.
 
@@ -7,3 +7,7 @@ Default simulación fija 30 ticks/s, velocidad carretera en unidades enteras 4/t
 Online supervivencia: 2–4 reales objetivo, cada uno ve su carretera y estado de otros (mini indicadores/ghost visual no colisionable), mismo seed y timeline de tráfico para todos; no interferencia entre carros de jugadores. Host simula todas entradas, tráfico, distancias, colisiones; último superviviente gana, empate mismo tick por distancia y si igual empate explícito. Límite ronda 5 min y gana distancia/supervivencia, guest desconexión elimina tras gracia. Snapshots compactos con tick/tráfico seed+eventos y estados, no persistir resultados. Fallback solo 1v1 según docs/07. No online si red no viable.
 
 Aceptación: spawn reproducible y alcanzable, score crece, colisión y límites, controles móvil, dificultad progresiva no injusta, replay con score exacto, no client-supplied score, online 2 peers mismo patrón y resultado, cierre/revancha, 4 tras medir.
+
+## Pulido vigente
+
+Los circuitos de práctica permiten 3, 4 o 5 carriles en cuatro escenarios y seis categorías de vehículos. Cada propuesta se simula hasta limpiar la carretera visible. El generador acepta la fila si el estado actual del corredor conserva una ruta con cambios legales. La carrera clásica seleccionable conserva su clasificación y replay v1. En línea el anfitrión descarta para todos las filas que anulen una ruta previamente alcanzable de un corredor. En línea se puede enviar una sola copia de los coches por snapshot si todos los clientes anuncian la revisión compatible.

@@ -1,6 +1,6 @@
 ﻿import { expect, it } from 'vitest'
-import { createRoadRun, reachableRoad, stepRoadRun } from '../../../supabase/functions/_shared/roadRun'
-import type { LaneChange } from '../../../supabase/functions/_shared/traffic'
+import { createRoadRun, keepFairSharedRow, reachableRoad, stepRoadRun } from '../../../supabase/functions/_shared/roadRun'
+import { createTraffic, type LaneChange } from '../../../supabase/functions/_shared/traffic'
 
 it('rejects overlapping rows with incompatible openings at full speed', () => {
   const cars = [{ lane: 0, y: 605, kind: 5 }, { lane: 1, y: 605, kind: 5 },
@@ -23,4 +23,12 @@ it('keeps a viable continuation across lanes, seeds and speed ranges', () => {
       }
     }
   }
+})
+
+it('rejects the same blocking row for every racer in a shared race', () => {
+  const cars = [{ lane: 1, y: -30 }, { lane: 2, y: -30 }, { lane: 0, y: -50 }, { lane: 1, y: -50 }]
+  const base = { ...createTraffic(9), tick: 2410, cars }
+  const racers = keepFairSharedRow([{ ...base, lane: 0 }, { ...base, lane: 2 }])
+  expect(racers[0].cars).toEqual(cars.slice(0, 2))
+  expect(racers[0].cars).toEqual(racers[1].cars)
 })
