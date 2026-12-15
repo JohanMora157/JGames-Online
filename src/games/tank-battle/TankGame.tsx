@@ -52,6 +52,7 @@ export default function TankGame({ online, onEnd }: MatchProps) {
         y: Number(keys.has('s')) - Number(keys.has('w')),
         angle: aim.current, fire: keys.has(' '),
       }
+      if (online?.host && online.present?.(online.players[1]) === false) state.current = { ...state.current, winner: 0 }
       if (online && !online.host) {
         link.send(delta, input)
         if (link.frames.current) state.current = link.frames.current.data

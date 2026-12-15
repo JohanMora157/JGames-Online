@@ -2,7 +2,7 @@
 import type { Room } from '../features/lobby/rooms'
 import { connectPeer, parseSignal, type Signal } from './peer'
 
-const iceUrl = import.meta.env.VITE_WEBRTC_STUN_URL
+const iceUrl = import.meta.env.VITE_WEBRTC_STUN_URL ?? 'stun:stun.cloudflare.com:3478'
 type Connection = ReturnType<typeof connectPeer>
 type Wire = { v: 1; from: string; to: string; signal: Signal | 'hello' }
 export function openRoomTransport(room: Room, callbacks: {

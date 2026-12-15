@@ -53,6 +53,7 @@ export default function PongGame({ online, onEnd }: MatchProps) {
           aim.current[1] = state.current.paddles[1] + Math.max(-31, Math.min(31, state.current.y + 20 - state.current.paddles[1]))
         }
       }
+      if (online?.host && online.present?.(online.players[1]) === false) state.current = { ...state.current, winner: 0 }
       if (!online || online.host) {
         elapsed.current += delta
         while (elapsed.current >= 1000 / 60) {

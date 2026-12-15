@@ -2,9 +2,12 @@
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Link, NavLink, Route, Routes, useParams } from 'react-router-dom'
 import { games, loaders } from './games/registry'
-import Rankings from './features/leaderboard/Rankings'
+import { GameBoundary } from './app/GameBoundary'
 import './style.css'
 
+const RoomPage = lazy(() => import('./features/lobby/Lobby'))
+const RoomBrowser = lazy(() => import('./features/lobby/Lobby').then(module => ({ default: module.RoomBrowser })))
+const Rankings = lazy(() => import('./features/leaderboard/Rankings'))
 const playable = Object.fromEntries(Object.entries(loaders).map(([slug, load]) => [slug, lazy(load)]))
 const filters = ['Todos', 'Individual', 'Online'] as const
 
@@ -31,7 +34,8 @@ function GamePage() {
   if (!game) return <Missing />
   const Game = playable[game.slug]
   return <section className="game"><Link to="/">← Juegos</Link><h1>{game.title}</h1>
-    <Suspense fallback={<p role="status">Cargando juego…</p>}>{Game ? <Game /> : <p role="status">Este juego aún está en desarrollo.</p>}</Suspense>
+    <Suspense fallback={<p role="status">Cargando juego…</p>}>{Game ? <GameBoundary key={game.slug}><Game /></GameBoundary> : <p role="status">Este juego aún está en desarrollo.</p>}</Suspense>
+    {game.slug !== 'snake' && <Suspense fallback={<p role="status">Cargando salas…</p>}><RoomBrowser game={game.slug} /></Suspense>}
   </section>
 }
 
@@ -40,11 +44,13 @@ function App() {
     <main><Routes>
       <Route path="/" element={<Catalog />} />
       <Route path="/games/:slug" element={<GamePage />} />
-      <Route path="/leaderboards" element={<Rankings />} />
-      <Route path="/room/:code" element={<section className="intro"><h1>Sala</h1><p>Las salas todavía no están disponibles.</p><Link to="/">Volver a juegos</Link></section>} />
+      <Route path="/leaderboards" element={<Suspense fallback={<p role="status">Cargando clasificaciones…</p>}><Rankings /></Suspense>} />
+      <Route path="/room/:code" element={<Suspense fallback={<p role="status">Cargando sala…</p>}><RoomPage /></Suspense>} />
       <Route path="*" element={<Missing />} />
     </Routes></main>
     <footer>JGames Online</footer></>
 }
 
-createRoot(document.getElementById('root')!).render(<StrictMode><BrowserRouter><App /></BrowserRouter></StrictMode>)
+const root = createRoot(document.getElementById('root')!)
+import.meta.hot?.dispose(() => root.unmount())
+root.render(<StrictMode><BrowserRouter><App /></BrowserRouter></StrictMode>)

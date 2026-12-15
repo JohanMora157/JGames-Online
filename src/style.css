@@ -17,3 +17,16 @@ header{border-bottom:1px solid var(--border);background:#151923}.bar,main,footer
 .score-board li{padding:8px 0}
 .score-board li strong{float:right;color:var(--accent)}
 .traffic-board{width:min(100%,400px);aspect-ratio:2/3;background:#17221c}
+.score-board form,.score-board .filters{display:flex;flex-wrap:wrap;gap:8px;margin-block:12px}input{min-height:44px;padding:8px;color:inherit;background:#10131b;border:1px solid var(--border);border-radius:8px;max-width:100%}.game>.score-board{margin-top:24px}
+.wide-board{width:min(100%,960px);aspect-ratio:16/9;background:#111827;border-radius:12px;overflow:hidden;touch-action:none}.match-score{font-size:1.6rem;font-variant-numeric:tabular-nums;align-self:center}
+.tank-board{aspect-ratio:3/2}.tank-controls{display:flex;align-items:center;justify-content:space-between;max-width:960px}.tank-controls button{touch-action:none}
+.boost{touch-action:none}
+@media(max-width:540px){
+  .game{padding-top:20px}
+  .game h1{margin:10px 0 16px}
+  .snake-layout{gap:12px}
+  .snake-panel{padding:12px}
+  .snake-panel .filters{margin-bottom:12px}
+  .snake-panel p[role=status]{margin:6px 0 10px}
+  .traffic-board{width:min(100%,calc(49svh * 2 / 3));justify-self:center}
+}

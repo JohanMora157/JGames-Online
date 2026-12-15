@@ -6,4 +6,4 @@
   { slug: 'snake-arena', title: 'Snake Arena', description: 'Crece entre rivales y disputa el control de la arena.', modes: ['Individual', 'Online'], color: '#bda1ff' },
 ] as const
 
-export const loaders: Partial<Record<(typeof games)[number]['slug'], () => Promise<{ default: React.ComponentType }>>> = { snake: () => import('./snake/SnakeGame'), 'traffic-racer': () => import('./traffic-racer/TrafficGame') }
+export const loaders: Partial<Record<(typeof games)[number]['slug'], () => Promise<{ default: React.ComponentType }>>> = { 'snake-arena': () => import('./snake-arena/ArenaGame'), 'tank-battle': () => import('./tank-battle/TankGame'), pong: () => import('./pong/PongGame'), snake: () => import('./snake/SnakeGame'), 'traffic-racer': () => import('./traffic-racer/TrafficGame') }

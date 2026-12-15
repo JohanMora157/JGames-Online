@@ -2,21 +2,50 @@
 import Phaser from 'phaser'
 import { useRanking } from '../../features/leaderboard/useRanking'
 import { RecordForm } from '../../features/leaderboard/RecordForm'
-import { createTraffic, stepTraffic, type LaneChange } from '../../../supabase/functions/_shared/traffic'
+import { createTraffic, stepTraffic, type LaneChange, type Traffic } from '../../../supabase/functions/_shared/traffic'
 
 const laneX = (lane: number) => 100 + lane * 140
 
-export default function TrafficGame() {
+import type { MatchProps } from '../core/match'
+import { record, useMatchSync, within } from '../core/useMatchSync'
+
+type TrafficFrame = { racers: Traffic[]; winner: number | null }
+function parseLane(value: unknown) { return within(value, 0, 2) && Number.isInteger(value) ? value : null }
+function parseRace(value: unknown): TrafficFrame | null {
+  const frame = record(value)
+  if (!frame || !Array.isArray(frame.racers) || frame.racers.length < 2 || frame.racers.length > 4 ||
+    (frame.winner !== null && !within(frame.winner, -1, 3))) return null
+  const valid = frame.racers.every(racer => {
+    const row = record(racer)
+    return row && within(row.distance, 0, 500_000) && parseLane(row.lane) !== null && Array.isArray(row.cars) &&
+      row.cars.length < 35 && row.cars.every(car => {
+        const item = record(car)
+        return item && parseLane(item.lane) !== null && within(item.y, -100, 800)
+      })
+  })
+  return valid ? value as TrafficFrame : null
+}
+
+export default function TrafficGame({ online, onEnd }: MatchProps) {
+  const sync = useMatchSync(online, 'traffic', parseLane, parseRace)
+  const desired = useRef(1)
+  const seat = online ? online.players.indexOf(online.me) : 0
+  const seed = useRef(crypto.getRandomValues(new Uint32Array(1))[0])
+  const race = useRef<TrafficFrame>({ racers: online?.players.map(() => createTraffic(seed.current)) ?? [], winner: null })
+  const network = useRef(sync)
+  useEffect(() => { network.current = sync }, [sync])
+  const match = useRef({ online, seat, onEnd })
+  useEffect(() => { match.current = { online, seat, onEnd } }, [online, seat, onEnd])
   const ranking = useRanking('traffic-racer:solo:v1')
   const { log, finish } = ranking
   const rankEvents = useRef({ log, finish })
   useEffect(() => { rankEvents.current = { log, finish } }, [log, finish])
   const board = useRef<HTMLDivElement>(null)
   const model = useRef(createTraffic(0))
-  const phase = useRef<'idle' | 'racing' | 'paused' | 'finished'>('idle')
+  const phase = useRef<'idle' | 'racing' | 'paused' | 'finished'>(online ? 'racing' : 'idle')
   const move = useRef<LaneChange | undefined>(undefined)
   const [ready, setReady] = useState(false)
-  const [status, setStatus] = useState('idle')
+  const [status, setStatus] = useState(online ? 'racing' : 'idle')
   const [score, setScore] = useState(0)
 
   function setPhase(next: typeof phase.current) {
@@ -36,7 +65,9 @@ export default function TrafficGame() {
   }
 
   function steer(delta: LaneChange) {
-    if (phase.current === 'racing') move.current = delta
+    if (phase.current !== 'racing') return
+    if (online) desired.current = Math.max(0, Math.min(2, desired.current + delta))
+    else move.current = delta
   }
 
   useEffect(() => {
@@ -53,7 +84,41 @@ export default function TrafficGame() {
       scene: {
         create(this: Phaser.Scene) { art = this.add.graphics(); setReady(true) },
         update(_time: number, delta: number) {
-          if (phase.current === 'racing') {
+          const { online, seat, onEnd } = match.current
+          const channel = network.current
+          if (online && phase.current === 'racing') {
+            if (!online.host) {
+              channel.send(delta, desired.current)
+              const snapshot = channel.frames.current?.data
+              if (snapshot?.racers.length === online.players.length) race.current = snapshot
+            } else if (channel.ready()) {
+              accumulator += Math.min(delta, 100)
+              while (accumulator >= 1000 / 30 && race.current.winner === null) {
+                accumulator -= 1000 / 30
+                const racers = race.current.racers.map((racer, index) => {
+                  if (index !== seat && online.present?.(online.players[index]) === false) return { ...racer, status: 'lost' as const }
+                  const target = index === seat ? desired.current : channel.inputs.current.get(online.players[index])?.value ?? 1
+                  const direction = Math.sign(target - racer.lane)
+                  return stepTraffic(racer, direction === -1 || direction === 1 ? direction : undefined)
+                })
+                const alive = racers.flatMap((racer, index) => racer.status === 'active' ? [index] : [])
+                let winner: number | null = null
+                if (alive.length === 1) winner = alive[0]
+                else if (alive.length === 0 || racers.some(racer => racer.tick >= 9000)) {
+                  const points = racers.map((racer, index) => ({ index, distance: racer.distance })).sort((a, b) => b.distance - a.distance)
+                  winner = points[0].distance === points[1].distance ? -1 : points[0].index
+                }
+                race.current = { racers, winner }
+              }
+              channel.send(delta, race.current, race.current.winner !== null)
+            }
+            model.current = race.current.racers[seat]
+            if (race.current.winner !== null) {
+              setPhase('finished')
+              setStatus(race.current.winner < 0 ? 'tie' : race.current.winner === seat ? 'won' : 'lost')
+              onEnd?.()
+            }
+          } else if (phase.current === 'racing') {
             accumulator += Math.min(delta, 100)
             while (accumulator >= 1000 / 30) {
               const snapshot = model.current
@@ -91,26 +156,26 @@ export default function TrafficGame() {
         },
       },
     })
-    const pause = () => { if (phase.current === 'racing') setPhase('paused') }
+    const pause = () => { if (!match.current.online && phase.current === 'racing') setPhase('paused') }
     window.addEventListener('blur', pause)
     return () => { window.removeEventListener('blur', pause); instance.destroy(true) }
   }, [])
 
   return <div className="snake-layout" onKeyDown={event => {
-    if (event.key === 'Escape' && (status === 'racing' || status === 'paused')) setPhase(status === 'racing' ? 'paused' : 'racing')
+    if (event.key === 'Escape' && !online && (status === 'racing' || status === 'paused')) setPhase(status === 'racing' ? 'paused' : 'racing')
     if (event.key === 'ArrowLeft' || event.key.toLowerCase() === 'a') { event.preventDefault(); steer(-1) }
     if (event.key === 'ArrowRight' || event.key.toLowerCase() === 'd') { event.preventDefault(); steer(1) }
   }}>
     <div ref={board} className="snake-board traffic-board" tabIndex={0} aria-label="Carretera de Traffic Racer" />
     <aside className="snake-panel"><strong>Distancia: {score}</strong>
-      <p role="status">{status === 'finished' ? 'Fin de la carrera' : status === 'paused' ? 'En pausa' : status === 'racing' ? 'En carrera' : 'Listo para correr'}</p>
-      <div className="filters">
+      <p role="status">{status === 'won' ? 'Ganaste la carrera' : status === 'lost' ? 'Fin de la carrera · ganó otro jugador' : status === 'tie' ? 'Empate' : status === 'finished' ? 'Fin de la carrera' : status === 'paused' ? 'En pausa' : status === 'racing' ? 'En carrera' : 'Listo para correr'}</p>
+      {!online && <div className="filters">
         <button disabled={!ready || ranking.starting} onClick={start}>{status === 'idle' ? 'Jugar' : 'Reiniciar'}</button>
         {(status === 'racing' || status === 'paused') && <button onClick={() => setPhase(status === 'racing' ? 'paused' : 'racing')}>{status === 'racing' ? 'Pausar' : 'Continuar'}</button>}
-      </div>
-      <RecordForm ranking={ranking} />
-      <p>Esquiva los autos con A/D, las flechas o los botones táctiles.</p>
+      </div>}
+      {!online && <RecordForm ranking={ranking} />}
       <div className="filters"><button aria-label="Cambiar a la izquierda" onClick={() => steer(-1)}>←</button><button aria-label="Cambiar a la derecha" onClick={() => steer(1)}>→</button></div>
+      <p>Esquiva los autos con A/D, las flechas o los botones táctiles.</p>
     </aside>
   </div>
 }

@@ -4,7 +4,7 @@ export type Member = { peer: string; alias: string; seat: number; ready: boolean
 export type Room = {
   id: string; code: string; game: MultiplayerGame; visibility: 'public' | 'private'
   status: 'waiting' | 'playing' | 'closed'; epoch: number; capacity: number
-  me: string; host: string; members: Member[]
+  me: string; host: string; members: Member[]; roster?: Member[]
 }
 export type PublicRoom = { code: string; game: MultiplayerGame; capacity: number; players: number }
 export async function listRooms(game: MultiplayerGame): Promise<PublicRoom[]> {

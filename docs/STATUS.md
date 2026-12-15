@@ -70,3 +70,9 @@ Fecha | fase | estado (local/remoto/bloqueado) | commit/branch | comandos y resu
 
 - Práctica contra BOT y combate 1v1. Motor de colisiones, cobertura, proyectiles, vida y rondas, más controles de dirección y disparo simultáneo. Los clientes reciben el estado del anfitrión.
 - Los tests de motor verificaron paredes, cooldown, impactos y victoria de partida. En Supabase Free, dos navegadores negociaron el canal y enviaron controles en una partida real. Falta probar una partida completa de Tank Battle entre dos redes distintas.
+
+## Fase 8 — Traffic en línea y Snake Arena
+
+- Los cuatro modos en línea quedaron conectados al catálogo y al lobby compartido. Traffic supervivencia mantiene el mismo tráfico para cada participante. Arena tiene práctica contra BOT, masa, impulso, reaparecer, minimapa, clasificación en vivo y snapshots cuantizados para multijugador.
+- En Supabase Free, Traffic terminó una carrera 1v1 con el mismo estado final en ambos navegadores. El test de capacidad conectó 4 clientes en Traffic y 6 en Arena y confirmó intercambio de snapshots. La primera corrida de capacidad descubrió que los invitados esperaban conexiones entre sí. Se corrigió para usar únicamente el enlace al anfitrión y la segunda corrida pasó.
+- El escenario de seis jugadores cuantizado quedó por debajo de 8 KB en test. Las pruebas de capacidad fueron en contextos aislados de la misma máquina. Siguen pendientes pruebas de latencia en redes distintas, rendimiento en hardware móvil y rondas completas de Arena y Tank en línea.
