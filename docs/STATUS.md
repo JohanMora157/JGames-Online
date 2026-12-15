@@ -65,3 +65,8 @@ Fecha | fase | estado (local/remoto/bloqueado) | commit/branch | comandos y resu
 
 - Motores y escenas locales para BOT y dos jugadores, rebote por punto de contacto, cuenta atrás, marcador a siete, controles de teclado y arrastre, y simulación de red en anfitrión.
 - En el proyecto Free, dos navegadores terminaron una partida de Pong y coincidieron en el ganador. El anfitrión regresó al lobby para revancha. Con fallo de WebRTC provocado, una segunda partida usó Broadcast privado y replicó un punto; Tank Battle conservó la opción local y no ofreció fallback.
+
+## Fase 7 — Tank Battle
+
+- Práctica contra BOT y combate 1v1. Motor de colisiones, cobertura, proyectiles, vida y rondas, más controles de dirección y disparo simultáneo. Los clientes reciben el estado del anfitrión.
+- Los tests de motor verificaron paredes, cooldown, impactos y victoria de partida. En Supabase Free, dos navegadores negociaron el canal y enviaron controles en una partida real. Falta probar una partida completa de Tank Battle entre dos redes distintas.
