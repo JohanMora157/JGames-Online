@@ -1,4 +1,5 @@
-﻿import { useEffect, useRef, useState } from 'react'
+﻿import { ControlHint, GameLayout } from '../core/GameLayout'
+import { useEffect, useRef, useState } from 'react'
 import { useStage } from '../core/useStage'
 import { useArcadeAudio } from '../core/useArcadeAudio'
 import { botInput, createBattle, height, stepBattle, walls, width, type Input, type Battle } from './rules'
@@ -136,12 +137,14 @@ export default function TankGame({ online, onEnd }: MatchProps) {
     if (event.key === 'Escape' && !online && (phase === 'playing' || phase === 'paused')) toggle()
     if (keyboard.has(event.key)) { event.preventDefault(); pressed.current.add(event.key) }
   }} onKeyUp={event => pressed.current.delete(event.key)}>
-    <p><strong>{online ? (seat === 0 ? 'Tanque azul' : 'Tanque rosa') : 'Azul vs BOT rosa'} · Vida {score}</strong></p>
-    <div className="wide-board tank-board" ref={board} tabIndex={0} aria-label="Campo de Tank Battle"
+    <GameLayout mode={online ? 'En línea' : 'Práctica contra BOT'} controls={<><ControlHint keys={['W','A','S','D']}>Mover</ControlHint><ControlHint keys={['↑','←','↓','→','Ratón']}>Apuntar</ControlHint><ControlHint keys={['Espacio','Clic']}>Disparar</ControlHint></>} board={
+<div className="wide-board tank-board" ref={board} tabIndex={0} aria-label="Campo de Tank Battle"
       onPointerMove={point} onPointerDown={event => {
         point(event)
         if (event.pointerType === 'mouse') { event.currentTarget.setPointerCapture(event.pointerId); pressed.current.add(' ') }
       }} onPointerUp={() => pressed.current.delete(' ')} onPointerCancel={() => pressed.current.delete(' ')} />
+    } panel={<>
+<p><strong>{online ? (seat === 0 ? 'Tanque azul' : 'Tanque rosa') : 'Azul vs BOT rosa'} · Vida {score}</strong></p>
     <p role="status">{({ idle: 'Práctica contra BOT', playing: 'Combate en curso', paused: 'En pausa', win: 'Ganaste la partida', tie: 'Empate', loss: online ? 'Ganó el otro jugador' : 'Ganó el BOT' } as Record<string,string>)[phase]}</p>
     {!online && <div className="filters"><button onClick={start}>{phase === 'idle' ? 'Jugar' : 'Reiniciar'}</button>
       {(phase === 'playing' || phase === 'paused') && <button onClick={toggle}>{phase === 'paused' ? 'Continuar' : 'Pausar'}</button>}
@@ -151,5 +154,7 @@ export default function TankGame({ online, onEnd }: MatchProps) {
       {directions.map(([key, icon, label], index) => <button key={key} aria-label={label} className={index === 0 ? 'up' : index === 1 ? 'left' : ''} data-control={key} onPointerDown={press} onPointerUp={release} onPointerCancel={release}>{icon}</button>)}
     </div><button data-control=" " onPointerDown={press} onPointerUp={release} onPointerCancel={release}>Disparar</button></div>
     <p>Mueve con WASD, apunta con las flechas o sobre el campo y dispara con espacio. Los controles táctiles permiten moverte y disparar a la vez.</p>
+
+    </>} />
   </section>
 }

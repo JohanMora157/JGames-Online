@@ -30,3 +30,27 @@ header{border-bottom:1px solid var(--border);background:#151923}.bar,main,footer
   .snake-panel p[role=status]{margin:6px 0 10px}
   .traffic-board{width:min(100%,calc(49svh * 2 / 3));justify-self:center}
 }
+
+.game-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(245px,300px);gap:clamp(12px,2vw,24px);align-items:start}
+.game-stage{min-width:0;display:grid;place-items:center;border:1px solid #26392f;border-radius:16px;padding:clamp(4px,1.2vw,16px);background:#101915}
+.game-stage .snake-board:not(.traffic-board){max-width:min(100%,65vh,640px)}
+.game-stage .traffic-board{width:min(100%,calc(69svh * 2 / 3))}
+.game-stage:fullscreen{width:100vw;height:100vh;background:#080e0c;border:0}
+.game-stage:fullscreen .wide-board{width:min(100%,calc(92vh * 16 / 9));max-width:none}
+.game-stage:fullscreen .tank-board{width:min(100%,calc(92vh * 3 / 2))}
+.game-stage:fullscreen .snake-board:not(.traffic-board){max-width:92vh}
+.game-stage:fullscreen .traffic-board{width:min(100%,calc(92vh * 2 / 3))}
+.game-console{min-width:0;display:grid;gap:12px;padding:16px;background:#151e19;border:1px solid #293c31;border-radius:16px}
+.game-console-top{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--accent)}
+.game-console .filters{margin:0;flex-wrap:wrap}
+.game-console p,.game-console h2,.game-console ol{margin:0}
+.game-console button{padding-inline:12px}
+.game-console .fullscreen-button{font-size:20px}
+.game-console [role=status]{padding-block:6px;border-block:1px solid #293c31}
+.game-controls-guide{display:grid;gap:8px;margin:0;font-size:.82rem}
+.game-controls-guide div{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.game-controls-guide dt{display:inline-flex;flex-wrap:wrap;gap:4px}
+.game-controls-guide dd{margin:0;color:var(--muted)}
+.game-controls-guide kbd{padding:2px 5px;border:1px solid #40594c;border-bottom-width:2px;border-radius:4px;background:#202d26;color:#daf5e4}
+.game > h1{font-size:clamp(1.7rem,4vw,2.8rem);margin-block:10px 16px}
+@media(max-width:760px){.game-layout{grid-template-columns:minmax(0,1fr)}.game-stage .traffic-board{width:min(100%,calc(54svh * 2 / 3))}}

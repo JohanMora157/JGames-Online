@@ -1,4 +1,5 @@
-﻿import { useEffect, useRef, useState } from 'react'
+﻿import { ControlHint, GameLayout } from '../core/GameLayout'
+import { useEffect, useRef, useState } from 'react'
 import { useStage } from '../core/useStage'
 import { useArcadeAudio } from '../core/useArcadeAudio'
 import { createPong, height, stepPong, width, type Pong } from './rules'
@@ -157,18 +158,22 @@ export default function PongGame({ online, onEnd }: MatchProps) {
     const player = online || mode === 'bot' ? actor : seat
     aim.current[player] = state.current.paddles[player]
   }}>
+    <GameLayout mode={online ? 'En línea' : mode === 'bot' ? 'Contra BOT' : 'Dos jugadores'} controls={<><ControlHint keys={['W','S']}>Mover la paleta</ControlHint><ControlHint keys={['↑','↓']}>Mover la paleta derecha en modo local</ControlHint></>} board={
+<div ref={board} className="wide-board" aria-label="Cancha de Pong" tabIndex={0}
+      onPointerDown={event => point(event, true)} onPointerMove={event => point(event, false)}
+      onPointerUp={event => pointer.current.delete(event.pointerId)} onPointerCancel={event => pointer.current.delete(event.pointerId)} />
+    } panel={<>
     <div className="filters">
       {!online && <><button aria-pressed={mode === 'bot'} onClick={() => { setMode('bot'); start() }}>Contra BOT</button>
         <button aria-pressed={mode === 'local'} onClick={() => { setMode('local'); start() }}>Dos jugadores</button></>}
       <button aria-pressed={audio.muted} onClick={audio.toggle}>Silencio</button>
       <strong className="match-score" aria-label="Marcador">{label}</strong>
     </div>
-    <div ref={board} className="wide-board" aria-label="Cancha de Pong" tabIndex={0}
-      onPointerDown={event => point(event, true)} onPointerMove={event => point(event, false)}
-      onPointerUp={event => pointer.current.delete(event.pointerId)} onPointerCancel={event => pointer.current.delete(event.pointerId)} />
     <p role="status">{({ idle: 'Elige un modo para jugar', playing: 'Primero en llegar a 7', paused: 'En pausa', left: 'Ganó la paleta azul', right: 'Ganó la paleta verde' } as Record<string,string>)[status]}</p>
     {!online && <div className="filters"><button onClick={start}>{status === 'idle' ? 'Jugar' : 'Reiniciar'}</button>
       {(status === 'playing' || status === 'paused') && <button onClick={toggle}>{status === 'paused' ? 'Continuar' : 'Pausar'}</button>}</div>}
     <p>Usa W/S o las flechas, o arrastra en la cancha. En local de dos jugadores, cada persona controla su lado.</p>
+
+    </>} />
   </section>
 }

@@ -1,4 +1,5 @@
-﻿import { useEffect, useRef, useState } from 'react'
+﻿import { ControlHint, GameLayout } from '../core/GameLayout'
+import { useEffect, useRef, useState } from 'react'
 import Phaser from 'phaser'
 import { useRanking } from '../../features/leaderboard/useRanking'
 import { RecordForm } from '../../features/leaderboard/RecordForm'
@@ -161,13 +162,15 @@ export default function TrafficGame({ online, onEnd }: MatchProps) {
     return () => { window.removeEventListener('blur', pause); instance.destroy(true) }
   }, [])
 
-  return <div className="snake-layout" onKeyDown={event => {
+  return <div className="game-input" onKeyDown={event => {
     if (event.key === 'Escape' && !online && (status === 'racing' || status === 'paused')) setPhase(status === 'racing' ? 'paused' : 'racing')
     if (event.key === 'ArrowLeft' || event.key.toLowerCase() === 'a') { event.preventDefault(); steer(-1) }
     if (event.key === 'ArrowRight' || event.key.toLowerCase() === 'd') { event.preventDefault(); steer(1) }
   }}>
-    <div ref={board} className="snake-board traffic-board" tabIndex={0} aria-label="Carretera de Traffic Racer" />
-    <aside className="snake-panel"><strong>Distancia: {score}</strong>
+    <GameLayout mode={online ? 'En línea' : 'Carrera individual'} ranked controls={<><ControlHint keys={['A','D','←','→']}>Cambiar de carril</ControlHint></>} board={
+<div ref={board} className="snake-board traffic-board" tabIndex={0} aria-label="Carretera de Traffic Racer" />
+    } panel={<>
+<strong>Distancia: {score}</strong>
       <p role="status">{status === 'won' ? 'Ganaste la carrera' : status === 'lost' ? 'Fin de la carrera · ganó otro jugador' : status === 'tie' ? 'Empate' : status === 'finished' ? 'Fin de la carrera' : status === 'paused' ? 'En pausa' : status === 'racing' ? 'En carrera' : 'Listo para correr'}</p>
       {!online && <div className="filters">
         <button disabled={!ready || ranking.starting} onClick={start}>{status === 'idle' ? 'Jugar' : 'Reiniciar'}</button>
@@ -176,6 +179,6 @@ export default function TrafficGame({ online, onEnd }: MatchProps) {
       {!online && <RecordForm ranking={ranking} />}
       <div className="filters"><button aria-label="Cambiar a la izquierda" onClick={() => steer(-1)}>←</button><button aria-label="Cambiar a la derecha" onClick={() => steer(1)}>→</button></div>
       <p>Esquiva los autos con A/D, las flechas o los botones táctiles.</p>
-    </aside>
+    </>} />
   </div>
 }

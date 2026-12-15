@@ -1,4 +1,5 @@
-﻿import { useEffect, useRef, useState } from 'react'
+﻿import { ControlHint, GameLayout } from '../core/GameLayout'
+import { useEffect, useRef, useState } from 'react'
 import { useStage } from '../core/useStage'
 import { useArcadeAudio } from '../core/useArcadeAudio'
 import { createArena, radius, respawnPlayer, tickArena, type ArenaInput } from './rules'
@@ -150,8 +151,10 @@ export default function ArenaGame({ online, onEnd }: MatchProps) {
     if (event.key in directions) { event.preventDefault(); angle.current = directions[event.key] }
     if (event.key === ' ') { event.preventDefault(); boost.current = true }
   }} onKeyUp={event => { if (event.key === ' ') boost.current = false }}>
-    <p><strong>Masa {hud.mass} · {Math.floor(hud.time / 60)}:{String(hud.time % 60).padStart(2, '0')}</strong></p>
+    <GameLayout mode={online ? 'En línea' : 'Práctica con bots'} controls={<><ControlHint keys={['W','A','S','D','Ratón']}>Cambiar dirección</ControlHint><ControlHint keys={['Espacio']}>Impulso</ControlHint></>} board={
     <div className="wide-board tank-board" ref={board} tabIndex={0} aria-label="Campo de Snake Arena" onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); aim(event) }} onPointerMove={aim} />
+    } panel={<>
+    <p><strong>Masa {hud.mass} · {Math.floor(hud.time / 60)}:{String(hud.time % 60).padStart(2, '0')}</strong></p>
     <p role="status">{({ idle: 'Práctica con 4 BOT', playing: 'En la arena', paused: 'En pausa', dead: 'Fuera de la arena', finished })[status]}</p>
     <div className="filters">
       {!online && <button onClick={reset}>{status === 'idle' ? 'Jugar' : 'Reiniciar'}</button>}
@@ -170,5 +173,6 @@ export default function ArenaGame({ online, onEnd }: MatchProps) {
     </div>
     <p>Apunta con el puntero, el dedo o WASD. Mantén Espacio o Impulso para acelerar a cambio de masa.</p>
     <h2>Masa en vivo</h2><ol>{hud.leaders.map(entry => <li key={entry.alias}>{entry.alias} · {entry.mass}</li>)}</ol>
+    </>} />
   </section>
 }

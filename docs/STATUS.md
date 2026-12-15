@@ -89,3 +89,8 @@ Fecha | fase | estado (local/remoto/bloqueado) | commit/branch | comandos y resu
 - Se revisó visualmente el catálogo en escritorio y una partida de Snake en móvil emulado. Los controles táctiles se probaron en Edge emulado. No hubo prueba de dispositivo físico ni de WebRTC entre redes distintas.
 - El fallo de WebRTC también se forzó en Traffic Racer 1v1. Se verificó la conexión limitada real en Supabase Broadcast y el intercambio de estados entre dos navegadores. El propietario se encargará de Netlify. Se prepararon la configuración Free y la guía en README. No se desplegó sitio ni se promovió la rama main. El repositorio remoto contiene los hitos en develop. Si se publica desde Netlify, añadir el origen HTTPS final a **RANK_ALLOWED_ORIGINS** en Supabase.
 - El TXT y el entorno local siguen ignorados. Las pruebas de backend no guardaron puntuaciones de ejemplo. La conexión limitada queda activada en el entorno local para QA y desactivada en la plantilla pública hasta decidir habilitarla en el sitio.
+
+## Pulido y expansión
+
+- Auditoría inicial y criterios en [11-game-polish-v2.md](11-game-polish-v2.md). Línea base: 16 Vitest y 16 Playwright.
+- Panel compartido de juego con controles ilustrados y pantalla completa. Revisado en navegador a 1366 y 390 px. En móvil el tablero queda antes del panel.

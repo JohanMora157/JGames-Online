@@ -1,4 +1,5 @@
-﻿import { useEffect, useRef, useState } from 'react'
+﻿import { ControlHint, GameLayout } from '../core/GameLayout'
+import { useEffect, useRef, useState } from 'react'
 import Phaser from 'phaser'
 import { RecordForm } from '../../features/leaderboard/RecordForm'
 import { useRanking } from '../../features/leaderboard/useRanking'
@@ -149,7 +150,7 @@ export default function SnakeGame() {
     }
   }, [])
 
-  return <div className="snake-layout" onKeyDown={event => {
+  return <div className="game-input" onKeyDown={event => {
     if (event.key === 'Escape') togglePause()
     const direction = keys[event.key.length === 1 ? event.key.toLowerCase() : event.key]
     if (direction && phase.current === 'playing') {
@@ -157,7 +158,8 @@ export default function SnakeGame() {
       move(direction)
     }
   }}>
-    <div ref={board} className="snake-board" tabIndex={0} aria-label="Tablero de Snake" data-attempt={attempt}
+    <GameLayout mode="Clásico individual" ranked controls={<><ControlHint keys={['W','A','S','D','↑','←','↓','→']}>Girar</ControlHint><ControlHint keys={['Esc']}>Pausa</ControlHint></>} board={
+<div ref={board} className="snake-board" tabIndex={0} aria-label="Tablero de Snake" data-attempt={attempt}
       onPointerDown={event => {
         swipe.current = { x: event.clientX, y: event.clientY }
         event.currentTarget.setPointerCapture(event.pointerId)
@@ -172,7 +174,8 @@ export default function SnakeGame() {
         if (Math.max(Math.abs(x), Math.abs(y)) < 16) return
         move(Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up'))
       }} />
-    <aside className="snake-panel"><strong>Puntuación: {score}</strong>
+    } panel={<>
+<strong>Puntuación: {score}</strong>
       <p role="status">{!ready ? 'Preparando tablero…' : { idle: 'Listo para jugar', playing: 'En partida', paused: 'En pausa', lost: 'Fin de la partida', won: '¡Tablero completo!' }[view]}</p>
       <div className="filters">
         <button onClick={start} disabled={!ready || ranking.starting}>{view === 'idle' ? 'Jugar' : 'Reiniciar'}</button>
@@ -190,6 +193,6 @@ export default function SnakeGame() {
       <RecordForm ranking={ranking} />
       <div className="snake-pad" aria-label="Controles de dirección">{controls.map(([direction, symbol, label]) => <button key={direction} className={direction} aria-label={label} onClick={() => move(direction)}>{symbol}</button>)}</div>
       <p>Mueve la serpiente con las flechas, WASD o deslizando sobre el tablero. Cada alimento vale 10 puntos.</p>
-    </aside>
+    </>} />
   </div>
 }
