@@ -4,4 +4,4 @@ project_id = "jgames-online"
 verify_jwt = true
 
 [functions.suggestion-email]
-verify_jwt = false
+verify_jwt = true

@@ -120,3 +120,9 @@ Pendientes de lanzamiento: dispositivos físicos y redes distintas, partidas pro
 - Se añadió la ruta `/suggestions` y el enlace del menú. La migración 009 crea `suggestions` con acceso privado, tres envíos por sesión anónima en 24 horas y reintento idempotente. La función Edge `suggestion-email` y el SQL de programación procesan la cola con Resend Free.
 - PostgreSQL embebido verificó validación, permisos, duplicados, cuota y reintento del correo. Edge a 360 px verificó navegación, validación, fallo, reintento y confirmación con la API simulada. Pasaron las cinco pruebas de catálogo, los 30 casos Vitest y Deno check. La llamada de correo se comprobó con Resend simulado y el SQL del programador con extensiones simuladas.
 - Activación remota pendiente. La configuración local tiene una clave pública operativa y carece de una contraseña administrativa PostgreSQL utilizable y de un token de administración de Supabase. También falta la clave de envío de Resend y el remitente verificado. Aplicar la migración, configurar los secretos, desplegar la función y programarla según el README, luego confirmar el envío con una sugerencia real.
+
+### Activación en Supabase Free
+
+- Migración 009 aplicada desde el SQL Editor autorizado. Se verificó que una sesión anónima puede guardar sugerencias, que los visitantes carecen de acceso directo y que solo el rol de servicio puede reclamar notificaciones.
+- `suggestion-email` desplegada con verificación de JWT y un token privado para el programador. Los secretos del programador quedaron en Vault y el trabajo de Cron está activo. Una sugerencia de prueba se guardó y se comprobó que Cron llega a la función.
+- Las pruebas de lint, typecheck, los 30 casos Vitest y Deno check pasaron tras ajustar la activación. La prueba de entrega necesita una clave de envío utilizable de Resend. La sugerencia permanece en la cola.
