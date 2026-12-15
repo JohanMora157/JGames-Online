@@ -1,14 +1,14 @@
-# Estado inicial — pendiente de ejecución por Codex
+﻿# Estado de JGames Online
 
-Fecha de preparación: 14/12/2026. Este archivo debe mantenerse con evidencia real, no es una lista de trabajos completados.
+Corte de implementación y verificación del 14/12/2026. El registro conserva el estado inicial y los hitos posteriores.
 
-- [ ] Fase 0: inspeccionar carpeta local y TXT privadamente; proteger secretos.
-- [ ] Verificar remoto e inicializar Git sin pérdida.
-- [ ] Confirmar acceso Supabase API / DDL / Auth settings / Functions.
-- [ ] Fase 1: shell y build.
-- [ ] Fase 2: Snake clásico.
+- [x] Fase 0: inspeccionar carpeta local y TXT privadamente; proteger secretos.
+- [x] Verificar remoto e inicializar Git sin pérdida.
+- [x] Confirmar acceso Supabase API / DDL / Auth settings / Functions.
+- [x] Fase 1: shell y build.
+- [x] Fase 2: Snake clásico.
 - [ ] Fase 3: top10 y Supabase.
-- [ ] Fase 4: Traffic solo.
+- [x] Fase 4: Traffic solo.
 - [ ] Fase 5: salas y transporte.
 - [ ] Fase 6: Pong.
 - [ ] Fase 7: Tanks.
@@ -53,3 +53,10 @@ Fecha | fase | estado (local/remoto/bloqueado) | commit/branch | comandos y resu
 
 - Carretera de tres carriles, dificultad progresiva, colisiones, pausa y controles teclado/táctil. Replay determinista y segundo tablero conectados al mismo flujo de ranking.
 - Lint, typecheck, build y Deno check correctos. 9 pruebas Vitest y 7 Playwright correctas, incluida entrada táctil, pausa y salida de Traffic. Ranking remoto todavía bloqueado por la configuración Supabase de la fase 3.
+
+## Fase 5 — salas y transporte
+
+- RPC de salas públicas y privadas, código, búsqueda rápida, acceso por membresía, estado listo, inicios serializados, salida, revancha y recuperación de sala activa. La DB solo guarda metadatos efímeros de lobby y límites operativos.
+- WebRTC con canal fiable y canal de estado, señales de Supabase Realtime privado y cierre al fallar la conexión. Fallback de hasta cinco minutos para Pong y Traffic 1v1, detrás de una variable pública de habilitación y con dos reservas concurrentes y sesenta mensuales como máximo. La estimación excluye consumo de otros servicios de Realtime.
+- PostgreSQL embebido verificó privacidad, cupo, ready/start, revancha, cierre y autorización de reserva. Edge verificó dos contextos WebRTC intercambiando datos reales. Contra Supabase Free, dos sesiones anónimas en Edge crearon una privada, verificaron exclusión de la lista, se unieron y replicaron un punto de Pong. También se verificaron creación, listado y unión de una pública, con salida de ambas salas de prueba.
+- Supabase Free confirmado en el Dashboard. Las seis migraciones versionadas se aplicaron en orden por SQL Editor y el acceso anónimo quedó habilitado. SQL Editor no registra versiones en el historial de la CLI. Consultar el README antes de gestionar futuras migraciones con CLI.

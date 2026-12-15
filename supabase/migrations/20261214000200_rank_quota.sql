@@ -16,7 +16,7 @@ declare
   window_time timestamptz := date_trunc('minute', clock_timestamp());
   total integer;
 begin
-  if p_user is null or p_action is null or p_action not in ('start', 'qualify', 'submit') then return false; end if;
+  if p_user is null or p_action is null or p_action not in ('start', 'qualify', 'submit', 'join') then return false; end if;
   delete from jgames_private.rank_buckets
     where (bucket, window_start) in (
       select bucket, window_start from jgames_private.rank_buckets
