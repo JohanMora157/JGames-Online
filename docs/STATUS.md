@@ -7,13 +7,13 @@ Corte de implementación y verificación del 14/12/2026. El registro conserva el
 - [x] Confirmar acceso Supabase API / DDL / Auth settings / Functions.
 - [x] Fase 1: shell y build.
 - [x] Fase 2: Snake clásico.
-- [ ] Fase 3: top10 y Supabase.
+- [x] Fase 3: top10 y Supabase.
 - [x] Fase 4: Traffic solo.
-- [ ] Fase 5: salas y transporte.
-- [ ] Fase 6: Pong.
-- [ ] Fase 7: Tanks.
-- [ ] Fase 8: Traffic online y Snake Arena.
-- [ ] Fase 9: QA, release y Netlify.
+- [x] Fase 5: salas y transporte.
+- [x] Fase 6: Pong.
+- [ ] Fase 7: código y prueba de conexión listos. Falta una partida online completa en redes distintas.
+- [ ] Fase 8: código y pruebas de capacidad listos. Falta una ronda online completa de Arena en redes distintas.
+- [ ] Fase 9: QA local y backend verificados. Faltan dispositivo físico, redes independientes y publicación de Netlify a cargo del propietario.
 
 ## Observaciones iniciales
 GitHub público se veía vacío al consultar; no es una comprobación de permisos de push. El usuario informa TXT local y ausencia de tablas, no se ha inspeccionado desde ChatGPT. No hay código de aplicación en este paquete. Dominio exacto, diseño definitivo y disponibilidad de credenciales admin no confirmados. Defaults: nombre JGames Online, UI español oscuro moderno, rankings solo modos solo verificables, online casual, sin monetización. No se han ejecutado tests de app ni deploy.
@@ -82,3 +82,10 @@ Fecha | fase | estado (local/remoto/bloqueado) | commit/branch | comandos y resu
 - Se desplegó **rank** desde el código versionado, empaquetado para el editor de Supabase. Se configuró el HMAC mediante Secrets y se conservó la validación JWT en el gateway y en la función.
 - Contra el proyecto real se verificó Auth anónima, lectura de ambos tableros, emisión de ticket y validación terminal de replay elegible en Snake y Traffic Racer. No se publicaron puntuaciones sintéticas.
 - PostgreSQL nativo de pruebas recibió 20 envíos concurrentes desde conexiones independientes. Conservó exactamente los 10 mayores, rechazó empate al corte y aceptó el reintento como idempotente. Salas y consultas públicas usan la base real configurada sin servicios de pago.
+
+## Fase 9 — QA y entrega en develop
+
+- Lint y typecheck correctos en Node 24.24.0. Build de Vite y Deno check correctos. 16 pruebas Vitest y 16 Playwright en Edge superadas. Se verificaron los cinco modos locales, lobby y WebRTC, navegación a cinco tamaños de pantalla y 20 ciclos consecutivos de montaje/salida de Snake. El chunk de Phaser sigue siendo diferido (413 KB gzip) y el catálogo no descarga los juegos.
+- Se revisó visualmente el catálogo en escritorio y una partida de Snake en móvil emulado. Los controles táctiles se probaron en Edge emulado. No hubo prueba de dispositivo físico ni de WebRTC entre redes distintas.
+- El propietario se encargará de Netlify. Se prepararon la configuración Free y la guía en README. No se desplegó sitio ni se promovió la rama main. El repositorio remoto contiene los hitos en develop. Si se publica desde Netlify, añadir el origen HTTPS final a **RANK_ALLOWED_ORIGINS** en Supabase.
+- El TXT y el entorno local siguen ignorados. Las pruebas de backend no guardaron puntuaciones de ejemplo. La conexión limitada queda activada en el entorno local para QA y desactivada en la plantilla pública hasta decidir habilitarla en el sitio.

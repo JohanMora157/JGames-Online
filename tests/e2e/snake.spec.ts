@@ -14,3 +14,16 @@ test('local Snake starts, pauses, ends, restarts and leaves the game', async ({ 
   await page.getByRole('link', { name: '← Juegos' }).tap()
   await expect(page.locator('canvas')).toHaveCount(0)
 })
+
+test('disposing Snake on twenty route changes leaves no duplicate canvas or page error', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  await page.goto('/')
+  for (let attempt = 0; attempt < 20; attempt++) {
+    await page.getByRole('link', { name: /Snake clásico/ }).click()
+    await expect(page.locator('canvas')).toHaveCount(1)
+    await page.getByRole('link', { name: '← Juegos' }).click()
+    await expect(page.locator('canvas')).toHaveCount(0)
+  }
+  expect(errors).toEqual([])
+})
