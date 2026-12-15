@@ -9,14 +9,16 @@ import type { SpaceTurn } from '../../../supabase/functions/_shared/space'
 import { invalidateBoard, readBoard, type BoardId } from './readBoard'
 
 type RankResponse = { status: string; ticket?: string; seed?: number }
-type Status = 'idle' | 'checking' | 'eligible' | 'saving' | 'saved' | 'not_eligible' | 'unavailable'
+type Status = 'idle' | 'checking' | 'eligible' | 'saving' | 'saved' | 'not_eligible' | 'unavailable' | 'unranked' | 'no_score'
 
-async function request(body: Record<string, unknown>): Promise<RankResponse> {
+async function request(body: Record<string, unknown>, signal?: AbortSignal): Promise<RankResponse> {
   if (!supabase) throw new Error('Ranking no disponible')
   const token = await guestToken()
+  signal?.throwIfAborted()
   const response = await supabase.functions.invoke<RankResponse>('rank', {
     body,
     headers: { Authorization: 'Bearer ' + token },
+    signal,
   })
   if (response.error || !response.data) throw new Error('Ranking no disponible')
   return response.data
@@ -39,11 +41,14 @@ export function useRanking(board: BoardId) {
     setStatus('idle')
     setNickname('')
     setStarting(true)
+    const controller = new AbortController()
     let timer: ReturnType<typeof setTimeout> | undefined
     try {
       const ticket = supabase && await Promise.race([
-        request({ action: 'start', board }).catch(() => null),
-        new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), 1200) }),
+        request({ action: 'start', board }, controller.signal).catch(() => null),
+        new Promise<null>(resolve => {
+          timer = setTimeout(() => { controller.abort(); resolve(null) }, 5000)
+        }),
       ])
       if (generation.current !== token) return
       if (ticket?.ticket && typeof ticket.seed === 'number') {
@@ -64,7 +69,11 @@ export function useRanking(board: BoardId) {
   async function finish(score: number, tick: number) {
     const current = run.current
     run.current = null
-    if (!current || score <= 0) return
+    if (score <= 0) {
+      if (supabase) setStatus('no_score')
+      return
+    }
+    if (!current) { setStatus('unranked'); return }
     const token = generation.current
     setStatus('checking')
     try {

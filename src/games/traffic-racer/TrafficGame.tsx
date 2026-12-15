@@ -41,7 +41,7 @@ export default function TrafficGame({ online, onEnd }: MatchProps) {
   const [status, setStatus] = useState(online ? 'racing' : 'idle')
   const [score, setScore] = useState(0)
   const [rivals, setRivals] = useState<string[]>([])
-  const [road, setRoad] = useState<Road | 'classic'>('highway')
+  const [road, setRoad] = useState<Road | 'classic'>('classic')
   const [lanes, setLanes] = useState<3 | 4 | 5>(3)
   const [playingRoad, setPlayingRoad] = useState<Road | null>(null)
   const route = useRef<RoadRun | null>(null)
@@ -213,22 +213,23 @@ export default function TrafficGame({ online, onEnd }: MatchProps) {
     if (event.key === 'ArrowRight' || event.key.toLowerCase() === 'd') { event.preventDefault(); steer(1) }
   }}>
     <GameLayout touch={<div className="filters"><button aria-label="Cambiar a la izquierda" onClick={() => steer(-1)}>←</button><button aria-label="Cambiar a la derecha" onClick={() => steer(1)}>→</button></div>}
-      mode={online ? 'En línea' : playingRoad ? roadNames[playingRoad] : 'Carrera individual'} ranked={!online && !playingRoad} controls={<><ControlHint keys={['A','D','←','→']}>Cambiar de carril</ControlHint></>} board={
+      mode={online ? 'En línea' : playingRoad ? `${roadNames[playingRoad]} · práctica` : 'Clásica · clasificatoria'} ranked={!online && !playingRoad} controls={<><ControlHint keys={['A','D','←','→']}>Cambiar de carril</ControlHint></>} board={
 <div ref={board} className="snake-board traffic-board" tabIndex={0} aria-label="Carretera de Traffic Racer" />
     } panel={<>
 <strong>Distancia: {score}</strong>
       <p role="status">{status === 'won' ? 'Ganaste la carrera' : status === 'lost' ? 'Fin de la carrera · ganó otro jugador' : status === 'tie' ? 'Empate' : status === 'finished' ? 'Fin de la carrera' : status === 'paused' ? 'En pausa' : status === 'racing' ? 'En carrera' : 'Listo para correr'}</p>
       {!online && (status === 'idle' || status === 'finished') && <div className="road-settings">
-        <label>Carretera <select value={road} onChange={event => setRoad(event.target.value as Road | 'classic')}>
+        <label htmlFor="traffic-road">Carretera</label>
+        <select id="traffic-road" value={road} onChange={event => setRoad(event.target.value as Road | 'classic')}>
           <option value="classic">Clásica · clasificatoria</option>
           {Object.entries(roadNames).map(([value, name]) => <option key={value} value={value}>{name} · práctica</option>)}
-        </select></label>
+        </select>
         {road !== 'classic' && <label>Carriles <select value={lanes} onChange={event => setLanes(Number(event.target.value) as 3 | 4 | 5)}>
           <option value={3}>3</option><option value={4}>4</option><option value={5}>5</option>
         </select></label>}
       </div>}
       {!online && <div className="filters">
-        <button disabled={!ready || ranking.starting} onClick={start}>{status === 'idle' ? 'Jugar' : 'Reiniciar'}</button>
+        <button disabled={!ready || ranking.starting} onClick={start}>{ranking.starting ? 'Conectando al ranking…' : status === 'idle' ? 'Jugar' : 'Reiniciar'}</button>
         {(status === 'racing' || status === 'paused') && <button onClick={() => setPhase(status === 'racing' ? 'paused' : 'racing')}>{status === 'racing' ? 'Pausar' : 'Continuar'}</button>}
       </div>}
       {!online && !playingRoad && <RecordForm ranking={ranking} />}

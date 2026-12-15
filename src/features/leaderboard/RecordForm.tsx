@@ -8,6 +8,8 @@ export function RecordForm({ ranking }: { ranking: ReturnType<typeof useRanking>
       </form>}
       {ranking.status === 'checking' && <p role="status">Comprobando el récord…</p>}
       {ranking.status === 'saved' && <p role="status">Récord guardado.</p>}
+      {ranking.status === 'no_score' && <p role="status">Necesitas una puntuación mayor que cero para entrar al top 10.</p>}
+      {ranking.status === 'unranked' && <p role="status">El ranking no estuvo disponible al iniciar. Reinicia para intentar una partida clasificatoria.</p>}
       {ranking.status === 'not_eligible' && <p role="status">La puntuación ya no entra en el top 10.</p>}
       {ranking.status === 'unavailable' && <p role="status">No se pudo comprobar o guardar el récord. {ranking.canRetry && <button onClick={ranking.retry}>Reintentar</button>}</p>}
   </>

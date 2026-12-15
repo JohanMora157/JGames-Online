@@ -108,3 +108,9 @@ Fecha | fase | estado (local/remoto/bloqueado) | commit/branch | comandos y resu
 En el hito a573084 pasaron lint, typecheck, build, 29 Vitest y GitHub Actions. La corrida global de Edge pasó 19 Playwright. Tras el ajuste final del tráfico compartido se repitieron las seis pruebas afectadas de Traffic y conexiones WebRTC. PostgreSQL nativo aceptó 20 escrituras de Tank desde conexiones independientes y mantuvo exactamente las diez marcas superiores con sus rachas. Contra Supabase Free se verificó también un replay positivo de Space War hasta elegibilidad. Las pruebas de escritura quedaron en PostgreSQL local.
 
 Pendientes de lanzamiento: dispositivos físicos y redes distintas, partidas prolongadas de los modos documentados y una versión puntuable de Traffic con el nuevo generador. El tablero clásico sigue disponible. Netlify queda a cargo del propietario.
+
+## 15/12/2026 — Acceso al ranking
+
+- Traffic Racer abre con la carretera clásica clasificatoria. Las carreteras temáticas conservan la etiqueta de práctica. La solicitud inicial de ranking espera hasta cinco segundos y el panel comunica si esa partida quedó sin clasificación o terminó en cero.
+- En Supabase Free se leyeron los cuatro tableros, se comprobó sesión anónima y se obtuvo una marca elegible de Traffic Racer antes del ajuste de interfaz. El guardado y la poda del top 10 pasaron en PostgreSQL embebido. No se enviaron récords de prueba al ranking público ni se jugó otra partida para comprobar el cambio de interfaz.
+- Lint, typecheck, Vitest y build pasaron en el árbol con ambos ajustes del 15/12. Falta comprobar el envío de un récord real desde el sitio final cuando se configure el origen HTTPS en Supabase.
