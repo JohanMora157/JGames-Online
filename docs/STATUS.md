@@ -94,3 +94,5 @@ Fecha | fase | estado (local/remoto/bloqueado) | commit/branch | comandos y resu
 
 - Auditoría inicial y criterios en [11-game-polish-v2.md](11-game-polish-v2.md). Línea base: 16 Vitest y 16 Playwright.
 - Panel compartido de juego con controles ilustrados y pantalla completa. Revisado en navegador a 1366 y 390 px. En móvil el tablero queda antes del panel.
+
+- Pong: bot con objetivo reactivo, aceleración y velocidad acotadas, pelota con incremento del 3 % y estela acotada. Vitest y prueba directa de intercambio de estados Pong pasaron. La suite de tres workers tuvo un timeout esperando el chunk de clasificaciones a 360 px. Las cinco pruebas del catálogo pasaron al repetir con un worker.

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStage } from '../core/useStage'
 import { useArcadeAudio } from '../core/useArcadeAudio'
-import { createPong, height, stepPong, width, type Pong } from './rules'
+import { botPaddle, createPong, height, stepPong, width, type Pong } from './rules'
 
 import type { MatchProps } from '../core/match'
 
@@ -33,6 +33,9 @@ export default function PongGame({ online, onEnd }: MatchProps) {
   const elapsed = useRef(0)
   const netClock = useRef(0)
   const botClock = useRef(0)
+  const botTarget = useRef(height / 2)
+  const botVelocity = useRef(0)
+  const trail = useRef(Array.from({ length: 7 }, () => ({ x: width / 2, y: height / 2 })))
   const lastLabel = useRef('0 – 0')
   const actor = online ? (online.host ? 0 : 1) : 0
 
@@ -51,13 +54,18 @@ export default function PongGame({ online, onEnd }: MatchProps) {
         botClock.current += delta
         if (botClock.current >= 135) {
           botClock.current = 0
-          aim.current[1] = state.current.paddles[1] + Math.max(-31, Math.min(31, state.current.y + 20 - state.current.paddles[1]))
+          botTarget.current = state.current.y + 20
         }
       }
       if (online?.host && online.present?.(online.players[1]) === false) state.current = { ...state.current, winner: 0 }
       if (!online || online.host) {
         elapsed.current += delta
         while (elapsed.current >= 1000 / 60) {
+          if (!online && mode === 'bot') {
+            const decision = botPaddle(state.current.paddles[1], botTarget.current, botVelocity.current, 1 / 60)
+            aim.current[1] = decision.target
+            botVelocity.current = decision.speed
+          }
           state.current = stepPong(state.current, aim.current, 1 / 60)
           elapsed.current -= 1000 / 60
         }
@@ -89,6 +97,19 @@ export default function PongGame({ online, onEnd }: MatchProps) {
     for (let y = 28; y < height - 20; y += 32) art.fillRect(width / 2 - 2, y, 4, 16)
     art.fillStyle(0x76adff).fillRoundedRect(28, shown.paddles[0] - 51, 13, 102, 5)
     art.fillStyle(0x75f4a9).fillRoundedRect(width - 41, shown.paddles[1] - 51, 13, 102, 5)
+    const points = trail.current
+    if (frame.wait > 0 || !active.current) {
+      for (const point of points) { point.x = shown.x; point.y = shown.y }
+    } else {
+      const head = points.pop()!
+      head.x = shown.x
+      head.y = shown.y
+      points.unshift(head)
+      for (let index = points.length - 1; index > 0; index--) {
+        const point = points[index]
+        art.fillStyle(0x75f4a9, (1 - index / points.length) * .23).fillCircle(point.x, point.y, 9 - index)
+      }
+    }
     art.fillStyle(0xffffff).fillCircle(shown.x, shown.y, 9)
     if (frame.wait > 0 && active.current) {
       art.fillStyle(0x76adff)
@@ -127,6 +148,9 @@ export default function PongGame({ online, onEnd }: MatchProps) {
     inputs.current.clear()
     aim.current = [270, 270]
     elapsed.current = 0
+    botClock.current = 0
+    botTarget.current = height / 2
+    botVelocity.current = 0
     active.current = true
     setStatus('playing')
     board.current?.focus()
