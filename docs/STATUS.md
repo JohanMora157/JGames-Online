@@ -127,3 +127,9 @@ Pendientes de lanzamiento: dispositivos físicos y redes distintas, partidas pro
 - `suggestion-email` desplegada con verificación de JWT y un token privado para el programador. Los secretos del programador quedaron en Vault y el trabajo de Cron está activo. Una sugerencia de prueba se guardó y se comprobó que Cron llega a la función.
 - Las pruebas de lint, typecheck, los 30 casos Vitest y Deno check pasaron tras ajustar la activación. El primer intento falló en la validación de la clave de Resend.
 - Se reemplazó la clave y se cotejó su huella con la guardada en Supabase. La función tomó la sugerencia y Resend rechazó el envío con HTTP 403 por la restricción de su dominio de pruebas: el destinatario difiere del correo de la cuenta conectada. El proyecto de Resend carece de un dominio verificado. La sugerencia se conserva y la entrega sigue pendiente de configurar un remitente compatible.
+
+### Entrega de sugerencias confirmada
+
+- Resend verificó `avisos.johanmora.online`. Hostinger publica los tres registros de envío del subdominio y se confirmó su respuesta mediante DNS público. Los registros web existentes de `johanmora.online` y `www.johanmora.online` siguen apuntando a Netlify.
+- Se configuró en Supabase el remitente `juegos@avisos.johanmora.online`. Se reintentó la misma sugerencia de prueba en la cola. La función respondió HTTP 200 con un envío confirmado, Supabase guardó `email_sent_at` y Resend mostró el estado **Delivered** para el buzón indicado. La tarea Cron sigue activa cada minuto.
+- Se revocó la clave de Resend anterior y se comprobó que la clave de reemplazo de solo envío sigue presente. No se guardaron claves ni direcciones privadas en el repositorio.
