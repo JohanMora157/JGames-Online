@@ -6,7 +6,7 @@ import {begin,command,boards,messages,money,type Snapshot,type Command,type Sess
 import Rank from './Rank'
 import './casino.css'
 
-const Dice=lazy(()=>import('./Dice'))
+const Solo=lazy(()=>import('./Solo'))
 const root='/casino'
 const clock=(ms:number)=>Math.max(0,Math.floor(ms/60000))+' min'
 
@@ -33,6 +33,8 @@ export default function Casino(){
  const s=state?.session
  const active=s&&!s.ended?s:null
  const board=new URLSearchParams(search).get('juego')||'general'
+ const game=pathname.split('/')[3]
+ const games=Object.keys(boards).slice(1)
  const remaining=active?Date.parse(active.expires)-time:Infinity
 
  const accept=useCallback((data:Snapshot)=>{
@@ -93,14 +95,14 @@ export default function Casino(){
  {busy&&<small role="status">Confirmando con el servidor…</small>}
  {pathname===root+'/clasificaciones'?<Rank key={board} board={board in boards?board:'general'}/>:
  pathname===root+'/resumen'?s?.ended?<Summary s={s}/>:<p>{busy?'Consultando…':'Sin resumen disponible.'}</p>:
- pathname===root+'/jugar/dice'?active?<Suspense fallback="Cargando dados…"><Dice s={active} busy={blocked} send={send}/></Suspense>:
+ pathname===root+'/jugar/'+game && games.includes(game)?active?<Suspense fallback="Cargando dados…"><Solo key={game} game={game} s={active} busy={blocked} send={send}/></Suspense>:
  <form className="c-panel" onSubmit={e=>{e.preventDefault();void send({op:'start',nick:new FormData(e.currentTarget).get('nick')})}}>
  <h1>¿Cómo quieres aparecer en el ranking?</h1><p>Usa un apodo. Si clasificas, será público.</p>
  <input required name="nick" aria-label="Apodo" placeholder="Tu apodo" maxLength={24} autoComplete="off"/>
  <button className="c-primary" disabled={busy||!supabase}>Comenzar con 50.000 COP virtuales</button>
  <small>Tras 30 minutos sin jugar, la sesión se cierra. Borrar los datos del navegador puede impedir recuperarla.</small></form>:
  <><h1>Casino</h1><p>Una sesión, un saldo. Solo fichas gratuitas.</p>
- <Link className="c-cover" to={root+'/jugar/dice'}><span>Individual</span><strong>Dados</strong><span>{active?'Continuar':'Jugar'} →</span></Link></>}
+ <div className="c-grid">{games.map(id=><Link key={id} className={'c-cover '+id} to={root+'/jugar/'+id}><span>Individual</span><strong>{boards[id]}</strong><span>{active?'Continuar':'Jugar'} →</span></Link>)}</div></>}
  <dialog ref={dialog}><h2>¿Finalizar sesión?</h2><p>Tu saldo final será el que cuenta para la clasificación general.</p>
  <div className="c-row"><button onClick={()=>dialog.current?.close()}>Cancelar</button><button disabled={blocked} onClick={()=>{dialog.current?.close();void send({op:'finish'})}}>Confirmar cierre</button></div></dialog>
  </article>

@@ -7,7 +7,7 @@ export type Snapshot = { now:string, session:Session|null, ticket:string, error:
 export type Command = Record<string,unknown>
 export const money = (n:number) => new Intl.NumberFormat('es-CO').format(n)
 export const choices = {low:'Bajo · 2–6',seven:'Siete',high:'Alto · 8–12'}
-export const boards:Record<string,string>={general:'General',dice:'Dados'}
+export const boards:Record<string,string>={general:'General',dice:'Dados',slots:'Tragamonedas',plinko:'Plinko'}
 export async function command(cmd:Command):Promise<Snapshot> {
   if (!supabase) throw Error('Sin configuración')
   const {data,error}=await supabase.rpc('casino_command',{cmd}).abortSignal(AbortSignal.timeout(12000))

@@ -154,3 +154,7 @@ Pendientes de lanzamiento: dispositivos físicos y redes distintas, partidas pro
 
 - develop sobre 4d63308. Ruta diferida por VITE_CASINO, apodo, sesión, Dados, cierre y clasificaciones. npm run lint, typecheck, test (31), build, test:e2e (19) y recorrido Edge aislado (1) correctos. Capturas y límites en docs/casino/QA.md. Se precisó el selector del botón de cierre tras una coincidencia doble.
 - Sin despliegue ni escrituras remotas de Casino. Siguiente hito, enumerar premios de rodillos y Plinko.
+
+### Casino 3 · develop sobre 92c6149
+
+- Ampliada migración aún sin aplicar. PGlite enumeró 216 ternas (6 triples, 90 parejas y 120 distintas) y 256 rutas de Plinko, ambas con suma ponderada exacta. Lint, tipos, 31 Vitest, build y recorrido Edge pasaron. Revisadas capturas con tres lunas en la línea central y ocho pasos a la derecha en la ranura 8. Siguiente prueba, reservas privadas en Minas.

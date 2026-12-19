@@ -9,6 +9,13 @@ it('settles all 36 dice pairs, protects sessions and ranks only confirmed net ga
       create function auth.uid() returns uuid language sql as $$select current_setting('app.player')::uuid$$;
       set app.player='10000000-0000-4000-8000-000000000001';`)
     await db.exec(readFileSync(new URL('../../../supabase/migrations/20261218000100_casino.sql',import.meta.url),'utf8'))
+    const reels=await db.query(`with spins as (select casino.slots(array[a,b,c]) x from generate_series(0,5) a,generate_series(0,5) b,generate_series(0,5) c)
+      select count(*) filter(where x>1)::int triples,count(*) filter(where x=1)::int pairs,count(*) filter(where x=0)::int losses,sum(x)::int total from spins`)
+    expect(reels.rows[0]).toEqual({triples:6,pairs:90,losses:120,total:216})
+    const paths=await db.query<{n:number,payout:number}>(`select count(*)::int n,casino.plinko(bit_count(a::bit(8))::int) payout from generate_series(0,255) a group by bit_count(a::bit(8)) order by bit_count(a::bit(8))`)
+    expect(paths.rows.map(x=>x.n)).toEqual([1,8,28,56,70,56,28,8,1])
+    expect(paths.rows.reduce((sum,x)=>sum+x.n*x.payout,0)).toBe(25600)
+    expect((await db.query('select casino.mine_return(1000,5,1) a,casino.mine_return(1000,5,2) b')).rows[0]).toEqual({a:1250,b:1578})
     const counts = await db.query(`select choice,count(*)::int hits from generate_series(1,6) a,generate_series(1,6) b,
       unnest(array['low','seven','high']) choice where casino.dice(a,b,choice,1000)>0 group by choice order by choice`)
     expect(counts.rows).toEqual([{choice:'high',hits:15},{choice:'low',hits:15},{choice:'seven',hits:6}])

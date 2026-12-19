@@ -87,10 +87,34 @@ begin
  return s;
 end $$;
 
+create function casino.slots(x int[]) returns int language sql immutable set search_path='' as $$
+ select case when x[1]=x[2] and x[2]=x[3] then (array[10,14,18,22,26,36])[x[1]+1]
+ when x[1]=x[2] or x[2]=x[3] or x[1]=x[3] then 1 else 0 end
+$$;
+create function casino.plinko(slot int) returns int language sql immutable set search_path='' as $$
+ select (array[1400,200,150,75,40,75,150,200,1400])[slot+1]
+$$;
+create function casino.mine_return(amount int,m int,k int) returns int language plpgsql immutable set search_path='' as $$
+declare numerator bigint:=amount; denominator bigint:=1;
+begin
+ for i in 0..k-1 loop
+  numerator:=numerator*(25-i);
+  denominator:=denominator*(25-m-i);
+ end loop;
+ return numerator/denominator;
+end $$;
 create function casino.play(s casino.sessions,c jsonb) returns casino.sessions
 language plpgsql set search_path='' as $$
 declare a int; b int; amount int:=(c->>'amount')::int; choice text:=c->>'choice';
+ x int[]; slot int;
 begin
+ if c->>'op'='slots' then
+  x:=array[casino.draw(6),casino.draw(6),casino.draw(6)];
+  return casino.settle(s,'slots',amount,amount*casino.slots(x),jsonb_build_object('faces',x));
+ elsif c->>'op'='plinko' then
+  select array_agg(step),sum(step) into x,slot from (select casino.draw(2) step from generate_series(1,8)) path;
+  return casino.settle(s,'plinko',amount,amount*casino.plinko(slot)/100,jsonb_build_object('faces',x,'slot',slot));
+ end if;
  if c->>'op'<>'dice' or choice is null or choice not in ('low','seven','high') then raise exception 'INVALID'; end if;
  a:=1+casino.draw(6); b:=1+casino.draw(6);
  return casino.settle(s,'dice',amount,casino.dice(a,b,choice,amount),jsonb_build_object('faces',array[a,b],'choice',choice));
@@ -138,8 +162,9 @@ begin
   elsif op in ('finish','continue') and cmd-fields='{}' then
    if op='finish' then s:=casino.finish(s,'manual');
    else update casino.sessions set expires=clock_timestamp()+interval '30 minutes',rev=rev+1 where id=s.id returning * into s; end if;
-  elsif op='dice' and cmd-(fields||array['amount','choice'])='{}' and jsonb_typeof(cmd->'amount')='number'
-   and cmd->>'amount' ~ '^[1-9][0-9]{2,4}$' and cmd->>'choice' in ('low','seven','high') then
+  elsif ((op='dice' and cmd-(fields||array['amount','choice'])='{}' and cmd->>'choice' in ('low','seven','high'))
+   or (op in ('slots','plinko') and cmd-(fields||array['amount'])='{}'))
+   and jsonb_typeof(cmd->'amount')='number' and cmd->>'amount' ~ '^[1-9][0-9]{2,4}$' then
    amount:=(cmd->>'amount')::int;
    if amount>10000 or amount%100<>0 then err:='INVALID_AMOUNT';
    elsif amount>s.balance then err:='INSUFFICIENT_BALANCE';
