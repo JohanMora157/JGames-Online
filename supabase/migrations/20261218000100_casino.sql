@@ -72,6 +72,7 @@ begin
   end;
  end if;
  if s.ended is null then
+  if s.reserved<>0 or s.stack<>0 then raise exception 'UNSETTLED'; end if;
   update casino.sessions set ended=case when why='idle' then s.expires else clock_timestamp() end,
    reason=why,position=casino.rank('general',s.id,s.nick,s.balance),rev=s.rev+1
    where id=s.id returning * into s;
@@ -205,10 +206,9 @@ create function casino.room_view(s casino.sessions) returns jsonb language sql s
  from casino.rooms r where r.code=s.room
 $$;
 create function casino.bump(roomcode text,rotate boolean default false) returns void language plpgsql set search_path='' as $$
-declare t uuid;
 begin
- update casino.rooms set rev=rev+1,topic=case when rotate then gen_random_uuid() else topic end where code=roomcode returning topic into t;
- perform pg_notify('casino_revision',t::text);
+ update casino.rooms set rev=rev+1,topic=case when rotate then gen_random_uuid() else topic end where code=roomcode;
+
 end $$;
 
 create function casino.depart(s casino.sessions,why text) returns casino.sessions language plpgsql set search_path='' as $$
@@ -341,7 +341,6 @@ begin
  perform casino.bump(t.code);
 end $$;
 
-
 create function casino.five(cards int[]) returns int[] language plpgsql immutable set search_path='' as $$
 declare ranks int[]; freq int[]; flush boolean; high int:=0; category int;
 begin
@@ -417,7 +416,7 @@ create function casino.holdem(code_in text,actor uuid,move text,target int) retu
 declare
  t casino.rooms; s casino.sessions; community jsonb; shoe jsonb; round_state jsonb;
  button int; small int; big int; cursor_no int; street int; price int; inc int; active int; live int; payment int;
- previous int; can_raise boolean; next_seat int; oldprice int; left_to_call int; eligible int; v int;
+ previous int; can_raise boolean; oldprice int; left_to_call int; eligible int;
 begin
  select * into t from casino.rooms where code=code_in for update;
  if t.phase='waiting' then
@@ -515,7 +514,7 @@ declare
  s casino.sessions; actor casino.actors; r casino.receipts; nick text; amount int; err text; cell int; hits int;
  current_room text; fields text[]:=array['op','key','id','rev'];
 begin
- if u is null or cmd is null or jsonb_typeof(cmd)<>'object' or pg_column_size(cmd)>2048 then raise exception 'INVALID'; end if;
+ if u is null or cmd is null or jsonb_typeof(cmd)<>'object' or octet_length(cmd::text)>2048 then raise exception 'INVALID'; end if;
  insert into casino.actors(player) values(u) on conflict do nothing;
  select * into actor from casino.actors where player=u for update;
  if actor.window_at<=clock_timestamp()-interval '1 minute' then
@@ -535,7 +534,7 @@ begin
  select * into s from casino.sessions where player=u and (ended is null or ended>now()-interval '24 hours')
  order by ended desc,started desc limit 1 for update;
  if s.id is not null and s.ended is null and s.expires<=clock_timestamp() then
-  if s.room is null then s:=casino.finish(s,'idle'); else s:=casino.depart(s,'idle'); end if;
+  if s.room is null then s:=casino.finish(s,'idle'); elsif s.closing is null then s:=casino.depart(s,'idle'); end if;
  end if;
  if k is not null and r.key is null then
   if op='start' then
@@ -658,7 +657,12 @@ begin
    insert into casino.receipts(player,key,body,result) values(u,k,cmd,r.result);
   end if;
  end if;
- return jsonb_build_object('now',clock_timestamp(),'ticket',actor.ticket,'session',case when s.id is not null then (to_jsonb(s)-'player'-'hidden')||jsonb_build_object('table',casino.room_view(s)) end,
+ return jsonb_build_object('now',clock_timestamp(),'ticket',actor.ticket,'session',case when s.id is not null then jsonb_build_object(
+ 'id',s.id,'nick',s.nick,'rev',s.rev,'balance',s.balance,'reserved',s.reserved,'stack',s.stack,
+ 'started',s.started,'expires',s.expires,'ended',s.ended,'reason',s.reason,'position',s.position,
+ 'peak',s.peak,'rounds',s.rounds,'wins',s.wins,'losses',s.losses,'best',s.best,'best_game',s.best_game,
+ 'last',s.last,'pending',s.pending,'seat',s.seat,'room',s.room,'closing',s.closing,
+ 'wager',s.wager,'table',casino.room_view(s)) end,
  'receipt',r.result,'error',err);
 end $$;
 
@@ -667,7 +671,7 @@ declare s casino.sessions; t casino.rooms;
 begin
  for t in select * from casino.rooms where due<=now() or exists(select from casino.sessions where room=code and expires<=now()) order by code limit 25 for update skip locked loop
   perform casino.advance(t.code);
-  for s in select * from casino.sessions where room=t.code and expires<=now() order by id for update loop
+  for s in select * from casino.sessions where room=t.code and closing is null and expires<=now() order by id for update loop
    perform casino.depart(s,'idle');
   end loop;
  end loop;
@@ -682,3 +686,10 @@ revoke all on all functions in schema casino from public,anon,authenticated;
 revoke all on function public.casino_command(jsonb),public.casino_top(text) from public,anon,authenticated;
 grant execute on function public.casino_command(jsonb) to authenticated;
 grant execute on function public.casino_top(text) to anon,authenticated;
+
+alter table casino.sessions enable row level security;
+alter table casino.receipts enable row level security;
+alter table casino.actors enable row level security;
+alter table casino.scores enable row level security;
+alter table casino.boards enable row level security;
+alter table casino.rooms enable row level security;

@@ -176,3 +176,8 @@ Pendientes de lanzamiento: dispositivos físicos y redes distintas, partidas pro
 
 - Motor Hold’em con ciegas, turnos, baraja, cartas comunitarias, siete cartas, all-in y botes laterales. SQL de seis asientos conservó 21.000 fichas sin reservas. Edge aislado recorrió las cuatro calles con dos jugadores y comenzó nueva mano con el botón rotado. Se ajustó la prueba para el turno consecutivo de la ciega grande al pasar al flop.
 - Pasaron lint, tipos, 31 Vitest y build. PostgreSQL nativo inicializado con UTF-8 confirmó en 20 conexiones un saldo inicial, una liquidación, un cierre y el top 10 exacto. Pendientes arte, pruebas extendidas, operación y verificación remota. No modificar main.
+
+### Casino 9 · activación SQL y operación
+
+- Supabase Free vinculado verificado con SQL Editor, UTF-8, Cron y realtime.send disponibles. Se ensayó BEGIN/ROLLBACK y luego se aplicó 20261218000100_casino.sql junto con operations/casino_realtime.sql y operations/casino_cron.sql en una transacción. No repetir como si fuera migración de CLI. Se verificaron ocho tableros, RLS en seis tablas privadas, cero sesiones y cero récords de prueba. El programador jgames-casino-expiry registró succeeded. Roles sin acceso al esquema, lectura pública casino_top y casino_tables HTTP 200, casino_command sin autenticar HTTP 401.
+- Repetidas pruebas PGlite y nativa con RLS y proyección permitida. VITE_CASINO=true solo en entorno local ignorado. Plantilla apagada. Netlify sin cambios. Siguiente, QA visual y consumo. Automatización de mesa contra Realtime de Supabase pendiente.
