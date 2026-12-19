@@ -96,6 +96,7 @@ test('two isolated browsers share one roulette outcome',async({browser})=>{
  for(const page of pages){
   await page.reload()
   await expect(page.getByText('Otra mano')).toBeVisible()
+  await page.waitForTimeout(750)
   await page.screenshot({path:'test-results/ref/poker.png'})
   await page.getByText('Otra mano').click()
   await expect(page.getByText('Otra mano')).toHaveCount(0)

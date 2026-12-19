@@ -105,8 +105,8 @@ export default function Casino(){
  }
  const blocked=busy||!!error||remaining<=0
  return <article className="casino">
- <div className="c-row"><Link to="/">← Arcade</Link><Link to={root}>Casino</Link><Link to={root+'/clasificaciones'}>Top 10</Link><button onClick={audio.toggle}>{audio.muted?'Activar sonido':'Silenciar'}</button></div>
- {active?.table&&<button disabled={busy} onClick={refresh}>Sincronizar mesa</button>}<div className="c-bar"><b>COP virtuales · Sin valor real</b>{active?<><span>{active.nick} · {clock(time-Date.parse(active.started))}</span><strong>Saldo {money(active.balance)}</strong>
+ <div className="c-row"><Link to="/">← Arcade</Link><Link to={root}>Casino</Link><Link to={root+'/clasificaciones'}>Top 10</Link>{active?.table&&<button disabled={busy} onClick={refresh}>Sincronizar mesa</button>}<button onClick={audio.toggle}>{audio.muted?'Activar sonido':'Silenciar'}</button></div>
+ <div className="c-bar"><b>COP virtuales · Sin valor real</b>{active?<><span>{active.nick} · {clock(time-Date.parse(active.started))}</span><strong>Saldo {money(active.balance)}</strong>
  {active.pending&&<Link to="/casino/jugar/mines">Continuar Minas · Reserva {money(active.reserved)}</Link>}<button disabled={blocked} onClick={()=>dialog.current?.showModal()}>Finalizar sesión</button></>:s&&<Link to={root+'/resumen'}>Último resumen</Link>}</div>
  {active&&remaining<120000&&<div>Tu sesión está por vencer. <button disabled={blocked} onClick={()=>send({op:'continue'})}>Seguir jugando</button></div>}
  {error&&<p role="alert">{error} <button disabled={busy} onClick={refresh}>Sincronizar</button></p>}
@@ -120,8 +120,8 @@ export default function Casino(){
  <input required name="nick" aria-label="Apodo" placeholder="Tu apodo" maxLength={24} autoComplete="off"/>
  <button className="c-primary" disabled={busy||!supabase}>Comenzar con 50.000 COP virtuales</button>
  <small>Tras 30 minutos sin jugar, la sesión se cierra. Borrar los datos del navegador puede impedir recuperarla.</small></form>:
- <><h1>Casino</h1><p>Una sesión, un saldo. Solo fichas gratuitas.</p>
- <div className="c-grid">{games.map(id=><div key={id}><Link className={'c-cover '+id} to={root+(id==='poker'?'/mesas/':'/jugar/')+id}><span>{id==='poker'?'Online · 2–6':'Individual'}</span><strong>{boards[id]}</strong><span>{active?'Continuar':'Jugar'} →</span></Link>{['blackjack','roulette'].includes(id)&&<Link className="online-link" to={'/casino/mesas/'+id}>Mesas públicas y privadas →</Link>}</div>)}</div></>}
+ <><div className="c-title"><h1>Casino</h1><p>Una sesión, un saldo. Solo fichas gratuitas.</p></div>
+ <div className="c-grid">{games.map(id=><div key={id} className="casino-card"><Link className="c-cover" to={root+(id==='poker'?'/mesas/':'/jugar/')+id}><img src={'/casino/'+id+'.svg'} alt="" width="640" height="360"/><div><small>{id==='poker'?'Online · 2–6':id==='roulette'||id==='blackjack'?'Individual y online':'Individual'}</small><strong>{boards[id]}</strong><b>{id==='poker'?'Mesas':'Jugar'} →</b></div></Link>{['blackjack','roulette'].includes(id)&&<Link className="online-link" to={'/casino/mesas/'+id}>Mesas online →</Link>}</div>)}<Link className="hall" to="/casino/clasificaciones"><span>✦</span><strong>Salón de récords</strong><small>General y por juego →</small></Link></div></>}
  <dialog ref={dialog}><h2>¿Finalizar sesión?</h2><p>Tu saldo final será el que cuenta para la clasificación general.</p>
  <div className="c-row"><button onClick={()=>dialog.current?.close()}>Cancelar</button><button disabled={blocked} onClick={()=>{dialog.current?.close();void send({op:'finish'})}}>Confirmar cierre</button></div></dialog>
  </article>

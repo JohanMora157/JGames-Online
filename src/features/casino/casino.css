@@ -15,7 +15,7 @@ body:has(.casino){background:radial-gradient(ellipse at top,#123628,#071510 70%)
 .casino dialog,.casino form{margin:auto;width:min(100%,530px)}
 .casino dialog::backdrop{background:#04110ed9}
 .c-layout{display:grid;grid-template-columns:minmax(0,1fr) 324px;gap:16px}
-.c-felt,.casino .c-cover{background:repeating-linear-gradient(112deg,#ffffff04 0 1px,#0001 1px 2px),radial-gradient(ellipse,#197755,#10533e 55%,#062d23);border:6px solid #583d25;box-shadow:inset 0 0 0 2px #e8c678,inset 0 0 40px #0008,0 12px 26px #0003;outline:1px solid #d1ac65;outline-offset:-16px;border-radius:30px;display:flex;flex-direction:column;align-items:center;justify-content:space-around;min-height:300px;padding:26px;text-align:center}
+.c-felt{background:repeating-linear-gradient(112deg,#ffffff04 0 1px,#0001 1px 2px),radial-gradient(ellipse,#197755,#10533e 55%,#062d23);border:6px solid #583d25;box-shadow:inset 0 0 0 2px #e8c678,inset 0 0 40px #0008,0 12px 26px #0003;outline:1px solid #d1ac65;outline-offset:-16px;border-radius:30px;display:flex;flex-direction:column;align-items:center;justify-content:space-around;min-height:300px;padding:26px;text-align:center}
 .c-felt>span{color:var(--gold);font:700 1.1rem Georgia;letter-spacing:.2em}
 .c-felt strong{font-size:1.35rem}
 .c-pair{display:flex;gap:4vw;padding:24px 0}
@@ -24,9 +24,6 @@ body:has(.casino){background:radial-gradient(ellipse at top,#123628,#071510 70%)
 .c-die i{background:radial-gradient(circle at 60% 75%,#284339,#051210);box-shadow:inset 0 3px 2px #0009,0 1px white;border-radius:50%}
 .c-die i:only-child,.c-die:nth-child(2) i{background:#aa2932}
 .casino .c-chip{padding:0;width:49px;height:49px;border-radius:50%;border:4px dashed #fff9df;background:var(--chip);box-shadow:0 3px #071510,inset 0 0 0 2px #0004;font-size:.74rem;font-weight:bold}
-.casino .c-cover{width:min(100%,370px);min-height:200px;color:#fff;position:relative;align-items:flex-start;padding:36px;overflow:hidden}
-.c-cover:after{content:'⚄ ⚂';font-size:clamp(3rem,8vw,5rem);color:#fff4d6;transform:rotate(-18deg);position:absolute;right:10%;text-shadow:0 5px #947c54,0 12px 10px #001d18}
-.c-cover strong{font:600 2.2rem Georgia}
 .casino li{padding:10px;border-bottom:1px solid var(--border)}
 .casino li strong{float:right}
 @keyframes toss{0%{translate:0 -30px;rotate:-320deg;scale:.65}60%{translate:0 8px;rotate:-42deg}80%{translate:0 -10px}}
@@ -34,8 +31,6 @@ body:has(.casino){background:radial-gradient(ellipse at top,#123628,#071510 70%)
 @media(prefers-reduced-motion:reduce){.c-die{animation:none}}
 
 .c-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,315px),1fr));gap:18px}
-.casino .c-cover.slots:after{content:'♛';font-size:4rem;top:22px}
-.casino .c-cover.plinko:after{content:'⠿';font-size:6rem}
 .reels{display:flex;gap:4px;width:min(100%,440px);padding:8px;border-radius:14px;background:linear-gradient(#ffe4a6,#8f581d,#f7d897);position:relative;margin:10px auto}
 .reels>div{overflow:hidden;width:33.33%;aspect-ratio:1/1.6;border-radius:10px;background:linear-gradient(#51463e,#fff5d9 22% 78%,#51463e)}
 .reels>div>div{transform:translateY(-82.307692%);animation:roll ease-in-out both}
@@ -57,7 +52,6 @@ body:has(.casino)>#root>header{display:none}
 .mine-board span{color:#ff966e;font-size:1.6rem}
 @keyframes gem{from{transform:rotateY(90deg)}}
 @media(prefers-reduced-motion:reduce){.mine-board svg{animation:none}}
-.casino .c-cover.mines:after{content:'✦ ✦';font-size:2rem}
 
 .wheel{width:min(100%,400px);filter:drop-shadow(0 12px 8px #061a16aa)}
 .wheel .disc{animation:wheelSpin 2s cubic-bezier(.2,.8,.2,1)}
@@ -68,8 +62,6 @@ body:has(.casino)>#root>header{display:none}
 .bet-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:6px}
 .bet-grid.full{grid-template-columns:repeat(6,minmax(0,1fr));max-height:230px;overflow:auto}
 .casino .bet-grid button{font-size:.83rem;padding:3px}
-.online-link{display:block}
-.casino .c-cover.roulette:after{content:'◉'}
 @media(prefers-reduced-motion:reduce){.wheel .disc,.wheel .ball{animation:none}}
 
 .playing-cards{display:flex;justify-content:center;padding:8px 14px}
@@ -80,7 +72,6 @@ body:has(.casino)>#root>header{display:none}
 .hand{padding:6px;border-radius:12px}.hand.active{outline:2px solid var(--gold)}
 @keyframes deal{from{transform:translateY(-20px) rotateY(85deg);opacity:.4}}
 @media(prefers-reduced-motion:reduce){.playing-card{animation:none}}
-.casino .c-cover.blackjack:after{content:'A♠';font:700 3rem Georgia}
 .wheel{width:min(100%,340px,41vh)}
 .c-layout{margin-top:8px}
 .casino .c-layout .c-panel{align-self:start}
@@ -93,4 +84,28 @@ body:has(.casino)>#root>header{display:none}
 .poker-table .playing-card{font-size:clamp(.8rem,2vw,1.2rem)}
 .opponents .playing-card{font-size:.7rem}
 .poker-table{gap:10px}
-.casino .c-cover.poker:after{content:'K♥';font:700 3rem Georgia}
+
+.c-title{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap;margin-bottom:14px}
+.c-title p{margin:0}
+.c-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.casino-card{border-radius:18px;background:#10261f;border:1px solid #335048;overflow:hidden;box-shadow:0 8px 16px #02161055}
+.casino-card:hover,.casino-card:focus-within{border-color:#e8c678}
+.casino .c-cover{display:block;color:white;padding:0}
+.casino .c-cover:hover{text-decoration:none}
+.c-cover img{display:block;width:100%;height:auto;object-fit:cover}
+.c-cover div{display:grid;grid-template-columns:1fr auto;align-items:center;padding:13px 16px;gap:4px}
+.c-cover small{grid-column:1/-1;color:var(--muted)}
+.c-cover strong{font:600 clamp(1.2rem,1.6vw,1.45rem) Georgia}
+.c-cover b{color:var(--accent);font-size:.85rem}
+.casino .online-link{display:block;border-top:1px solid var(--border);margin-inline:16px;font-size:.9rem}
+.casino .c-cover:focus-visible{outline-offset:-4px}
+.seat-strip{padding:6px 12px;font-size:.9rem}
+.casino>.c-row button+button{margin-left:0}
+@media(max-width:1100px){.c-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:840px){.c-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:590px){.c-grid{gap:10px}.c-title{gap:0;display:block}.c-title h1{margin:8px 0}.c-cover div{display:flex;flex-direction:column;align-items:start;padding:10px}.c-cover strong{font-size:1.06rem}.casino .online-link{margin-inline:10px;font-size:.8rem}.casino>.c-row{gap:10px}.casino>.c-row button{padding:6px}.casino .seat-strip{font-size:.8rem}.casino .seat-strip button{padding:6px}}
+@media(min-width:761px) and (max-height:850px){.casino{padding-top:0}.c-bar{padding:4px 0;margin:4px 0 8px}.c-felt{padding:20px}.c-layout .playing-card{font-size:1rem}.poker-table .playing-card{font-size:.95rem}.poker-table .opponents .playing-card{font-size:.65rem}.c-layout .c-felt{min-height:340px}.c-layout .c-panel{padding:12px}}
+
+.casino .hall{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;border-radius:18px;border:1px solid #826b3c;background:radial-gradient(ellipse,#284f37,#10261f);outline:1px solid #e8c67840;outline-offset:-9px;text-align:center;padding:16px}
+.hall span{font-size:2.3rem}
+.hall strong{font:600 clamp(1.1rem,2vw,1.4rem) Georgia}

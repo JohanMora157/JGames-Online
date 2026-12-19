@@ -1,5 +1,4 @@
 import {useEffect,useState} from 'react'
-import {Link} from 'react-router-dom'
 import {supabase} from '../../services/supabase'
 import {boards,type Command,type Session} from './api'
 
@@ -27,12 +26,12 @@ export function Seats({s,send,busy,time}:Props&{time:number}){
  const t=s.table!
  const [copied,setCopied]=useState(false)
  const link=location.origin+'/casino/sala/'+t.code
- return <section className="c-panel">
+ return <section className="c-panel seat-strip">
  <div className="c-row"><strong>{boards[t.game]} · <code>{t.code}</code></strong>
  <button onClick={()=>navigator.clipboard.writeText(link).then(()=>setCopied(true)).catch(()=>window.prompt('Copia el enlace',link))}>{copied?'Copiado':'Copiar enlace'}</button>
  <button disabled={busy||!!s.closing} onClick={()=>send({op:'leave'})}>Salir de mesa</button></div>
  <div className="c-row">{t.players.map(p=><span key={p.seat}>{p.seat} · {p.nick}{p.seat===s.seat?' (tú)':''}{p.ready?' ✓':''}</span>)}
  <strong>{t.due?Math.max(0,Math.ceil((Date.parse(t.due)-time)/1000))+' s':t.players.length<2?'Esperando otra persona':'Mesa abierta'}</strong></div>
  {s.closing&&<p>La salida se completará tras liquidar la ronda.</p>}
- <Link to="/casino/clasificaciones">Ver clasificación</Link></section>
+</section>
 }
