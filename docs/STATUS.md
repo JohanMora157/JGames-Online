@@ -144,3 +144,8 @@ Pendientes de lanzamiento: dispositivos físicos y redes distintas, partidas pro
 - main dca6aa7 publicado. HTTPS de johanmora.online y www responde con JGames. Dominio transferido del portafolio al proyecto independiente. Se conservaron los registros de correo. Preflight de rank 204.
 - Revisadas capturas locales de portada y Snake desde navegación interna en Edge. Acceso directo a /games/snake da 404 en producción. Retirada la marca BOM de public/_redirects en develop, pendiente comprobar tras publicar.
 - npm run lint, typecheck, test (30), build y test:e2e -- --workers=1 (19) correctos en la referencia. Mapa en docs/casino/README.md. Docker detenido. Cron existente para sugerencias. Siguiente prueba en PGlite con sesiones y Dados. No aplicar cambios remotos sin verificar capacidad.
+
+### Casino 1–2 · núcleo SQL en develop
+
+- Tras 13cad39, migración 20261218000100 y programador separado. npm run lint, typecheck, test (31) y build correctos. dist/_redirects comienza por /* sin BOM.
+- PGlite con roles verificó los 36 pares de Dados, reintentos, revisión, identidad, cierre vencido y poda. Sin concurrencia nativa aún. Panel Supabase Free verificado en OPERATIONS. No se aplicó SQL remoto. Siguiente paso, recorrido de Dados en Edge.
