@@ -9,6 +9,13 @@ it('settles all 36 dice pairs, protects sessions and ranks only confirmed net ga
       create function auth.uid() returns uuid language sql as $$select current_setting('app.player')::uuid$$;
       set app.player='10000000-0000-4000-8000-000000000001';`)
     await db.exec(readFileSync(new URL('../../../supabase/migrations/20261218000100_casino.sql',import.meta.url),'utf8'))
+    expect((await db.query(`select casino.points('[0,13,4]') aces,casino.points('[0,5]') soft,
+      casino.bj_pay('[0,9]','[9,8]',1000,false) natural_pay,
+      casino.bj_pay('[0,9]','[13,11]',1000,false) push,
+      casino.bj_pay('[9,10,11]','[9,10,11]',1000,false) bust,
+      casino.bj_pay('[0,9]','[9,8]',1000,true) ordinary,
+      (select count(distinct c)::int from unnest(casino.deck()) c) unique_cards`)).rows[0])
+      .toEqual({aces:17,soft:17,natural_pay:2500,push:1000,bust:0,ordinary:2000,unique_cards:52})
     const reels=await db.query(`with spins as (select casino.slots(array[a,b,c]) x from generate_series(0,5) a,generate_series(0,5) b,generate_series(0,5) c)
       select count(*) filter(where x>1)::int triples,count(*) filter(where x=1)::int pairs,count(*) filter(where x=0)::int losses,sum(x)::int total from spins`)
     expect(reels.rows[0]).toEqual({triples:6,pairs:90,losses:120,total:216})
@@ -83,6 +90,18 @@ it('settles all 36 dice pairs, protects sessions and ranks only confirmed net ga
     expect((await call()).session.table.result).toEqual(first.table.result)
     await act({op:'leave'})
     expect((await call()).session.table).toBeNull()
+    await db.exec(`reset role; create or replace function casino.deck() returns int[] language sql as $$select array[9,7,4,17,5,8,10,11]$$; set role authenticated`)
+    const before=(await call()).session.balance
+    const dealt=await act({op:'blackjack',amount:1000})
+    expect(dealt.session.reserved).toBe(1000)
+    expect(dealt.session.table.result).toEqual({dealer:[9],turn:1})
+    const split=await act({op:'card',move:'split',tableRev:dealt.session.table.rev})
+    expect(split.session.reserved).toBe(2000)
+    const doubled=await act({op:'card',move:'double',tableRev:split.session.table.rev})
+    expect(doubled.session.reserved).toBe(3000)
+    const end=await act({op:'card',move:'stand',tableRev:doubled.session.table.rev})
+    expect(end.session.reserved).toBe(0)
+    expect(end.session.balance).toBe(before+1000)
     await db.exec("reset role; truncate casino.scores; select casino.rank('general',gen_random_uuid(),'Test',50000+i) from generate_series(-1,20) i; set role anon")
     const top=await db.query("select * from public.casino_top('general')")
     expect(top.rows).toHaveLength(10)

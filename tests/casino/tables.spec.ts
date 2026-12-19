@@ -44,5 +44,30 @@ test('two isolated browsers share one roulette outcome',async({browser})=>{
  }
  await pages[0].waitForTimeout(2200)
  await pages[0].screenshot({path:'test-results/ref/roulette.png'})
+ for(const page of pages) await page.getByText('Salir de mesa').click()
+ await db.exec('create or replace function casino.deck() returns int[] language sql as $$select array[9,7,4,17,5,8,10,11]$$')
+ for(const [i,page] of pages.entries()){
+  await expect(page.locator('code')).toHaveCount(0)
+  await page.goto(i?pages[0].url().replace(/.*\/casino/,'/casino'):'/casino/mesas/blackjack')
+  await page.getByRole('button',{name:i?'Unirme':'Crear privada'}).click()
+  await expect(page.locator('code')).toBeVisible()
+ }
+ for(const page of pages){
+  await page.getByText('Sincronizar mesa').click()
+  await page.getByRole('button',{name:'Repartir'}).click()
+  await expect(page.getByText('Reserva 1.000')).toBeVisible()
+ }
+ for(const page of pages){
+  await page.reload()
+  await expect(page.getByText(/Tu turno/)).toBeVisible()
+  await expect(page.getByLabel('Carta oculta')).toHaveCount(1)
+  await page.screenshot({path:'test-results/ref/blackjack.png'})
+  await page.getByText('Plantarse').click()
+  await expect(page.getByText(/Tu turno/)).toHaveCount(0)
+ }
+ for(const page of pages){
+  await page.reload()
+  await expect(page.getByText('Saldo 49.100')).toBeVisible()
+ }
  }finally{for(const p of pages)await p.close();await db.close()}
 })

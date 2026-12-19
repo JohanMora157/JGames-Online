@@ -232,7 +232,7 @@ begin
   select * into t from casino.rooms where code=c->>'code' and visibility<>'solo' for update;
   if not found then raise exception 'INVALID_CODE'; end if;
  else
-  if kind is null or kind not in ('roulette') or vis not in ('private','public','quick') or vis is null then raise exception 'INVALID'; end if;
+  if kind is null or kind not in ('roulette','blackjack') or vis not in ('private','public','quick','solo') or vis is null then raise exception 'INVALID'; end if;
   if vis='quick' then
    perform pg_advisory_xact_lock(hashtext('casino:'||kind));
    select * into t from casino.rooms r where visibility='public' and game=kind and phase='waiting'
@@ -241,7 +241,7 @@ begin
   end if;
   if t.code is null then
    insert into casino.rooms(code,game,visibility,capacity)
-   values((select string_agg(substr(alphabet,1+casino.draw(length(alphabet)),1),'') from generate_series(1,8)),kind,vis,6) returning * into t;
+   values((select string_agg(substr(alphabet,1+casino.draw(length(alphabet)),1),'') from generate_series(1,8)),kind,vis,case when vis='solo' then 1 when kind='blackjack' then 4 else 6 end) returning * into t;
   end if;
  end if;
  if not (select enabled from casino.boards where game=t.game) then raise exception 'DISABLED'; end if;
@@ -253,13 +253,101 @@ begin
  return s;
 end $$;
 
+create function casino.deck() returns int[] language plpgsql set search_path='' as $$
+declare cards int[]:=array(select generate_series(0,51)); tmp int; j int;
+begin
+ for i in reverse 52..2 loop
+  j:=casino.draw(i)+1;
+  tmp:=cards[i];cards[i]:=cards[j];cards[j]:=tmp;
+ end loop;
+ return cards;
+end $$;
+create function casino.points(cards jsonb) returns int language sql immutable set search_path='' as $$
+ with v as (select least(value::int%13+1,10) rank from jsonb_array_elements_text(cards))
+ select coalesce(sum(rank)::int,0)+case when bool_or(rank=1) and sum(rank)<=11 then 10 else 0 end from v
+$$;
+create function casino.bj_pay(cards jsonb,dealer jsonb,amount int,split boolean) returns int language sql immutable set search_path='' as $$
+ with v as (select casino.points(cards) p,casino.points(dealer) d),
+ n as (select *,p=21 and jsonb_array_length(cards)=2 and not split natural_win,d=21 and jsonb_array_length(dealer)=2 dealer_win from v)
+ select case when p>21 then 0 when dealer_win then case when natural_win then amount else 0 end
+ when natural_win then amount*5/2 when d>21 or p>d then amount*2 when p=d then amount else 0 end from n
+$$;
+create function casino.blackjack(code_in text,actor uuid,action text) returns void language plpgsql set search_path='' as $$
+declare
+ t casino.rooms; s casino.sessions; d jsonb; shoe jsonb; hands jsonb; h jsonb; cards jsonb;
+ current_hand int; turn_no int; stake int; gross int; unit int; split boolean; cmd text:=action;
+begin
+ select * into t from casino.rooms where code=code_in for update;
+ if t.phase='betting' then
+  shoe:=to_jsonb(casino.deck());
+  d:=jsonb_build_array(shoe->0,shoe->1);shoe:=shoe-0-0;
+  for s in select * from casino.sessions where room=t.code and wager is not null order by seat loop
+   cards:=jsonb_build_array(shoe->0,shoe->1);shoe:=shoe-0-0;
+   hands:=jsonb_build_array(jsonb_build_object('cards',cards,'amount',s.reserved,'done',casino.points(cards)=21 or casino.points(d)=21));
+   update casino.sessions set wager=jsonb_build_object('hands',hands,'index',0),rev=rev+1 where id=s.id;
+  end loop;
+ else
+  shoe:=t.engine->'shoe'; d:=t.engine->'dealer';
+  select * into s from casino.sessions where room=t.code and seat=(t.result->>'turn')::int;
+  if actor is not null and s.id<>actor then raise exception 'NOT_YOUR_TURN'; end if;
+  current_hand:=(s.wager->>'index')::int; hands:=s.wager->'hands';
+  h:=hands->current_hand; cards:=h->'cards'; unit:=(h->>'amount')::int;
+  if cmd in ('double','split') then
+   if jsonb_array_length(cards)<>2 or unit>s.balance or s.reserved+unit>10000 then raise exception 'INSUFFICIENT_BALANCE'; end if;
+   update casino.sessions set balance=balance-unit,reserved=reserved+unit where id=s.id;
+  end if;
+  if cmd='split' then
+   if jsonb_array_length(hands)<>1 or (cards->>0)::int%13<>(cards->>1)::int%13 then raise exception 'INVALID'; end if;
+   hands:='[]';
+   for i in 0..1 loop
+    h:=jsonb_build_array(cards->i,shoe->0);shoe:=shoe-0;
+    hands:=hands||jsonb_build_array(jsonb_build_object('cards',h,'amount',unit,'done',(cards->>0)::int%13=0 or casino.points(h)>=21));
+   end loop;
+  elsif cmd in ('hit','double','stand') then
+   if cmd<>'stand' then cards:=cards||jsonb_build_array(shoe->0);shoe:=shoe-0;end if;
+   h:=jsonb_build_object('cards',cards,'amount',case when cmd='double' then unit*2 else unit end,'done',cmd<>'hit' or casino.points(cards)>=21);
+   hands:=jsonb_set(hands,array[current_hand::text],h);
+  else raise exception 'INVALID'; end if;
+  update casino.sessions set wager=jsonb_build_object('hands',hands,'index',current_hand),rev=rev+1,
+   expires=case when actor is null then expires else clock_timestamp()+interval '30 min' end where id=s.id;
+ end if;
+ for s in select * from casino.sessions where room=t.code and wager is not null and closing is null order by seat loop
+  hands:=s.wager->'hands';
+  for i in 0..jsonb_array_length(hands)-1 loop
+   if not (hands->i->>'done')::boolean then
+    update casino.sessions set wager=jsonb_set(wager,'{index}',to_jsonb(i)) where id=s.id;
+    turn_no:=s.seat;
+    exit;
+   end if;
+  end loop;
+  exit when turn_no is not null;
+ end loop;
+ if turn_no is not null then
+  update casino.rooms set phase='turn',due=clock_timestamp()+interval '20 seconds',
+   engine=jsonb_build_object('shoe',shoe,'dealer',d),result=jsonb_build_object('dealer',jsonb_build_array(d->0),'turn',turn_no) where code=t.code;
+ else
+  while casino.points(d)<17 loop d:=d||jsonb_build_array(shoe->0);shoe:=shoe-0; end loop;
+  for s in select * from casino.sessions where room=t.code and wager is not null order by seat loop
+   hands:=s.wager->'hands'; stake:=s.reserved; gross:=0; split:=jsonb_array_length(hands)>1;
+   for h in select value from jsonb_array_elements(hands) loop
+    gross:=gross+casino.bj_pay(h->'cards',d,(h->>'amount')::int,split);
+   end loop;
+   update casino.sessions set balance=balance+reserved,reserved=0,wager=null where id=s.id returning * into s;
+   s:=casino.settle(s,'blackjack',stake,gross,jsonb_build_object('hands',hands,'dealer',d));
+   if s.closing is not null or s.ended is not null or t.visibility='solo' then perform casino.depart(s,coalesce(s.closing,'leave')); end if;
+  end loop;
+  update casino.rooms set phase='waiting',due=null,engine=null,result=jsonb_build_object('dealer',d) where code=t.code;
+ end if;
+ perform casino.bump(t.code);
+end $$;
 create function casino.advance(roomcode text) returns void language plpgsql set search_path='' as $$
 declare t casino.rooms; s casino.sessions; n int; prize int; stake int; bets jsonb;
 begin
  select * into t from casino.rooms where code=roomcode for update;
  if t.due is null or t.due>clock_timestamp() then return; end if;
  perform 1 from casino.sessions where room=t.code order by id for update;
- if t.game='roulette' then
+ if t.game='blackjack' then perform casino.blackjack(t.code,null,'stand');
+ elsif t.game='roulette' then
   n:=casino.draw(37);
   for s in select * from casino.sessions where room=t.code and wager is not null order by seat loop
    bets:=s.wager; stake:=s.reserved; prize:=casino.roulette(bets,n);
@@ -317,9 +405,33 @@ begin
   elsif s.closing is not null then err:='ROUND_PENDING';
   elsif s.room is not null and op in ('finish','leave') and cmd-fields='{}' then
    s:=casino.depart(s,case when op='finish' then 'manual' else 'leave' end);
-  elsif s.room is null and s.pending is null and op='enter'
+  elsif s.room is null and s.pending is null and op='enter' and cmd->>'mode'<>'solo'
     and cmd-(fields||array['game','mode','code'])='{}' then
    begin s:=casino.enter_room(s,cmd);
+   exception when raise_exception then err:=sqlerrm; end;
+  elsif op='blackjack' and s.pending is null and s.wager is null and cmd-(fields||array['amount','tableRev'])='{}'
+    and jsonb_typeof(cmd->'amount')='number' and cmd->>'amount' ~ '^([1-9]|1[0-9]|2[0-5])00$' then
+   amount:=(cmd->>'amount')::int;
+   if amount>s.balance then err:='INSUFFICIENT_BALANCE';
+   elsif not (select enabled from casino.boards where game='blackjack') then err:='DISABLED';
+   elsif s.room is not null and not exists(select from casino.rooms where code=s.room and game='blackjack' and phase in ('waiting','betting') and to_jsonb(rev)=cmd->'tableRev') then err:='STALE_REVISION';
+   elsif s.room is not null and (select count(*) from casino.sessions where room=s.room)<2 then err:='NO_QUORUM';
+   elsif s.room is null and cmd?'tableRev' then err:='STALE_REVISION';
+   else
+    if s.room is null then s:=casino.enter_room(s,'{"game":"blackjack","mode":"solo"}'); end if;
+    update casino.rooms set phase='betting',due=coalesce(due,clock_timestamp()+interval '20 seconds'),result=null where code=s.room;
+    update casino.sessions set rev=rev+1,wager='{}',balance=balance-amount,reserved=amount,expires=clock_timestamp()+interval '30 minutes'
+     where id=s.id returning * into s;
+    if not exists(select from casino.sessions where room=s.room and wager is null) then
+     perform casino.blackjack(s.room,null,'deal');
+     select * into s from casino.sessions where id=s.id;
+    else perform casino.bump(s.room); end if;
+   end if;
+  elsif op='card' and cmd-(fields||array['move','tableRev'])='{}' and cmd->>'move' in ('stand','hit','split','double')
+   and exists(select from casino.rooms where code=s.room and game='blackjack' and phase='turn' and to_jsonb(rev)=cmd->'tableRev') then
+   begin
+    perform casino.blackjack(s.room,s.id,cmd->>'move');
+    select * into s from casino.sessions where id=s.id;
    exception when raise_exception then err:=sqlerrm; end;
   elsif op='roulette' and s.pending is null and cmd-(fields||array['bets','tableRev'])='{}' then
    amount:=casino.total(cmd->'bets');

@@ -167,3 +167,7 @@ Pendientes de lanzamiento: dispositivos físicos y redes distintas, partidas pro
 
 - Mesas públicas y privadas, búsqueda rápida, invitación y salida diferida. Ruleta europea con reserva compartida de 20 s desde la primera apuesta. SQL local verificó privacidad, dos asientos, 7 con apuesta combinada, cero y liquidación común. Dos contextos Edge independientes con apodo repetido y Auth simulado confirmaron rojo, recargaron y recibieron 1 y 50.100 cada uno. Se adelantó el plazo en la base de prueba. Falta validar Realtime remoto, concurrencia nativa, revancha y ajuste de altura de rueda.
 - Pasaron lint, typecheck, 31 Vitest, build y dos Playwright de Casino. Siguiente, motor de cartas y blackjack.
+
+### Casino 7 · develop sobre 8e3391c
+
+- Blackjack individual y de mesa con baraja privada, doble, división y crupier. PGlite verificó ases, natural, empate, doble tras división y vista con una sola carta del crupier. Edge con dos contextos jugó turnos sucesivos, recarga y cierre con saldo 49.100 para ambos. Se corrigió selector ambiguo de Repartir. Pasaron lint, tipos, 31 Vitest, build y pruebas de Casino en ejecuciones separadas. Pendiente póker, QA extendida y despliegue.

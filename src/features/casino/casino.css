@@ -71,3 +71,18 @@ body:has(.casino)>#root>header{display:none}
 .online-link{display:block}
 .casino .c-cover.roulette:after{content:'◉'}
 @media(prefers-reduced-motion:reduce){.wheel .disc,.wheel .ball{animation:none}}
+
+.playing-cards{display:flex;justify-content:center;padding:8px 14px}
+.playing-card{display:grid;grid-template-rows:1fr 1fr 1fr;background:linear-gradient(125deg,#fff,#fffaeb);height:4.8em;width:3.3em;font:bold clamp(1rem,2vw,1.5rem)/1 Georgia;border:2px solid white;border-radius:.32em;box-shadow:0 5px 10px #05181288;padding:.12em;animation:deal .28s ease-out var(--delay,0s) both;margin:0 -.25em}
+.playing-card b:first-child{text-align:left}.playing-card b:last-child{text-align:left;transform:rotate(180deg)}
+.playing-card span{font-size:1.9em}
+.playing-card.back{background:repeating-conic-gradient(#662d3b 0 25%,#ad4758 0 50%) 0/10px 10px;box-shadow:inset 0 0 0 4px #f3da9d,0 6px 0 #ddd}
+.hand{padding:6px;border-radius:12px}.hand.active{outline:2px solid var(--gold)}
+@keyframes deal{from{transform:translateY(-20px) rotateY(85deg);opacity:.4}}
+@media(prefers-reduced-motion:reduce){.playing-card{animation:none}}
+.casino .c-cover.blackjack:after{content:'A♠';font:700 3rem Georgia}
+.wheel{width:min(100%,340px,41vh)}
+.c-layout{margin-top:8px}
+.casino .c-layout .c-panel{align-self:start}
+.casino .c-layout .c-panel>p{font-size:.9rem;margin:8px 0}
+@media(min-width:761px){.casino .c-layout fieldset{max-height:65vh;overflow:auto}}

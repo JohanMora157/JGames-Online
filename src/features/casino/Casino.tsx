@@ -7,6 +7,7 @@ import Rank from './Rank'
 import './casino.css'
 
 import {Lobby,Seats} from './Tables'
+const Blackjack=lazy(()=>import('./Blackjack'))
 const Roulette=lazy(()=>import('./Roulette'))
 const Solo=lazy(()=>import('./Solo'))
 const root='/casino'
@@ -111,15 +112,15 @@ export default function Casino(){
  {busy&&<small role="status">Confirmando con el servidor…</small>}
  {pathname===root+'/clasificaciones'?<Rank key={board} board={board in boards?board:'general'}/>:
  pathname===root+'/resumen'?s?.ended?<Summary s={s}/>:<p>{busy?'Consultando…':'Sin resumen disponible.'}</p>:
- active?.table?<><Seats s={active} time={time} busy={blocked} send={send}/><Suspense fallback="Cargando mesa…"><Roulette s={active} send={send} busy={blocked}/></Suspense></>:
- (pathname===root+'/jugar/'+game && games.includes(game))||invite||(lobby&&game==='roulette')?active?active.pending&&game!=="mines"?<p>Tienes una partida pendiente en Minas. Termínala antes de jugar otra ronda.</p>:lobby||invite?<Lobby game={game} invite={invite} send={send} busy={blocked}/>:<Suspense fallback="Cargando mesa…">{game==='roulette'?<Roulette s={active} send={send} busy={blocked}/>:<Solo key={game} game={game} s={active} busy={blocked} send={send}/>}</Suspense>:
+ active?.table?<>{active.table.visibility!=="solo"&&<Seats s={active} time={time} busy={blocked} send={send}/>}<Suspense fallback="Cargando mesa…">{active.table.game==='blackjack'?<Blackjack s={active} send={send} busy={blocked}/>:<Roulette s={active} send={send} busy={blocked}/>}</Suspense></>:
+ (pathname===root+'/jugar/'+game && games.includes(game))||invite||(lobby&&['blackjack','roulette'].includes(game))?active?active.pending&&game!=="mines"?<p>Tienes una partida pendiente en Minas. Termínala antes de jugar otra ronda.</p>:lobby||invite?<Lobby game={game} invite={invite} send={send} busy={blocked}/>:<Suspense fallback="Cargando mesa…">{game==='blackjack'?<Blackjack s={active} send={send} busy={blocked}/>:game==='roulette'?<Roulette s={active} send={send} busy={blocked}/>:<Solo key={game} game={game} s={active} busy={blocked} send={send}/>}</Suspense>:
  <form className="c-panel" onSubmit={e=>{e.preventDefault();void send({op:'start',nick:new FormData(e.currentTarget).get('nick')})}}>
  <h1>¿Cómo quieres aparecer en el ranking?</h1><p>Usa un apodo. Si clasificas, será público.</p>
  <input required name="nick" aria-label="Apodo" placeholder="Tu apodo" maxLength={24} autoComplete="off"/>
  <button className="c-primary" disabled={busy||!supabase}>Comenzar con 50.000 COP virtuales</button>
  <small>Tras 30 minutos sin jugar, la sesión se cierra. Borrar los datos del navegador puede impedir recuperarla.</small></form>:
  <><h1>Casino</h1><p>Una sesión, un saldo. Solo fichas gratuitas.</p>
- <div className="c-grid">{games.map(id=><div key={id}><Link className={'c-cover '+id} to={root+'/jugar/'+id}><span>Individual</span><strong>{boards[id]}</strong><span>{active?'Continuar':'Jugar'} →</span></Link>{id==='roulette'&&<Link className="online-link" to="/casino/mesas/roulette">Mesas públicas y privadas →</Link>}</div>)}</div></>}
+ <div className="c-grid">{games.map(id=><div key={id}><Link className={'c-cover '+id} to={root+'/jugar/'+id}><span>Individual</span><strong>{boards[id]}</strong><span>{active?'Continuar':'Jugar'} →</span></Link>{['blackjack','roulette'].includes(id)&&<Link className="online-link" to={'/casino/mesas/'+id}>Mesas públicas y privadas →</Link>}</div>)}</div></>}
  <dialog ref={dialog}><h2>¿Finalizar sesión?</h2><p>Tu saldo final será el que cuenta para la clasificación general.</p>
  <div className="c-row"><button onClick={()=>dialog.current?.close()}>Cancelar</button><button disabled={blocked} onClick={()=>{dialog.current?.close();void send({op:'finish'})}}>Confirmar cierre</button></div></dialog>
  </article>
