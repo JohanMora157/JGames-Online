@@ -4,6 +4,7 @@ for (const [width, height] of [[360,800],[390,844],[768,1024],[1366,768],[1920,1
     await page.setViewportSize({ width, height })
     await page.goto('/')
     await expect(page.locator('.card')).toHaveCount(6)
+    await expect(page.getByRole('link', { name: 'Casino' })).toHaveCount(0)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
     await page.getByRole('button', { name: 'Online', exact: true }).click()
     await expect(page.locator('.card')).toHaveCount(4)

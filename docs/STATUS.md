@@ -181,3 +181,8 @@ Pendientes de lanzamiento: dispositivos físicos y redes distintas, partidas pro
 
 - Supabase Free vinculado verificado con SQL Editor, UTF-8, Cron y realtime.send disponibles. Se ensayó BEGIN/ROLLBACK y luego se aplicó 20261218000100_casino.sql junto con operations/casino_realtime.sql y operations/casino_cron.sql en una transacción. No repetir como si fuera migración de CLI. Se verificaron ocho tableros, RLS en seis tablas privadas, cero sesiones y cero récords de prueba. El programador jgames-casino-expiry registró succeeded. Roles sin acceso al esquema, lectura pública casino_top y casino_tables HTTP 200, casino_command sin autenticar HTTP 401.
 - Repetidas pruebas PGlite y nativa con RLS y proyección permitida. VITE_CASINO=true solo en entorno local ignorado. Plantilla apagada. Netlify sin cambios. Siguiente, QA visual y consumo. Automatización de mesa contra Realtime de Supabase pendiente.
+
+### QA · develop sobre bcbae9c
+
+- Siete portadas originales revisadas en Edge. Se ajustaron controles móviles y se fijó la rotación en el origen SVG. La prueba por matrices de pantalla verificó los 37 sectores, 6 símbolos en cada rodillo y las 9 ranuras. En Plinko, 60 intervalos requestAnimationFrame con mediana y percentil 95 de 4,2 ms en el último recorrido, sin extrapolar a otros equipos.
+- Playwright de Casino confirmó tres recorridos, dos pestañas con saldo compartido, las siete modalidades principales, veinte navegaciones y dos clientes de mesa aislados. PGlite y PostgreSQL nativo ampliados, incluida competición por la última plaza. Lint, typecheck, 31 Vitest y build con bandera local pasaron. Faltan comprobación final de regresión de Arcade y avisos Realtime con cuentas de prueba aisladas del proyecto real.

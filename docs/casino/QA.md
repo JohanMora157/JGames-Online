@@ -45,3 +45,23 @@ Matriz de referencia. Todo criterio sin evidencia explícita queda pendiente, in
 | A02 | Casino desactivado por configuración | Arcade inicia normalmente y no se crean sesiones de Casino |
 
 Para R05, S01, B01 y S06 instalar en la carpeta aislada con npm install --prefix test-results/pg-polish embedded-postgres@18.7.0-beta.19 y ejecutar node tests/casino/native.mjs. El script inicia un clúster nuevo con UTF-8, usa 20 conexiones simultáneas y lo detiene. No toma la URL de Supabase. La prueba conserva los datos de ensayo en test-results excluido de Git.
+
+## Ampliación del 18/12/2026
+
+- S01, S02, S03, S08, S09 y B05. En Edge dos pestañas de un contexto compartieron 50.000 y 51.400. Apodo repetido en dos contextos, invitación privada, recarga de Minas, cierre, sesión nueva y recuperación de turnos. La prueba de recuperación usa el mismo PostgreSQL embebido con dos valores distintos de auth.uid().
+- R01–R08. SQL aislado con duplicados y alias repetido, empate en décima plaza, mejora por una unidad, borrado de recibos y expiración. La competición de 20 conexiones se ejecutó en PostgreSQL nativo. Queda por simular el caso específico de pérdida completa tras una marca.
+- M01 y M02. El script native.mjs reservó cinco plazas y obtuvo un solo ganador entre quince conexiones por la sexta. Las otras catorce recibieron TABLE_FULL sin acceso a la mesa. Cron y los lectores concurrentes liquidaron una ronda una vez.
+- M03–M06. El modelo de pruebas no usa WebSockets reales. Los clientes de ruleta compartieron número, los de blackjack alternaron decisiones contra un solo crupier y los de póker completaron preflop, flop, turn, river y una nueva mano con botón rotado. Se verificaron las categorías de cinco cartas, rueda, bote lateral, ficha impar y conservación tras seis all-in por 21.000. Las pruebas de recarga y los avisos reales requieren comprobaciones distintas.
+- U01–U04 y A01–A02. Capturas locales de catálogo y juegos en test-results/ref. Veinte navegaciones por Arcade y Casino en Edge. Tacto, viewport y movimiento reducido son emulados. Faltan lector de pantalla físico, hardware móvil, redes externas y sesión prolongada.
+
+### Consumo en PostgreSQL nativo
+
+Medición aislada de una ronda de ruleta tras sentarse, sin tiempos de espera. El script incluye lectura antes de actuar, comando individual por persona y una lectura posterior para cada asiento compartido. El tiempo acumulado incluye la comunicación local con PostgreSQL. Los bytes JSON excluyen cabeceras HTTP, Auth y Realtime. Las variaciones de dígitos de premios y fechas cambian el tamaño.
+
+| Participantes | RPC medidas | JSON de respuesta | Tiempo acumulado | Recibos añadidos |
+|---|---:|---:|---:|---:|
+| 1 | 2 | 1.316 B | 7,3 ms | 496 B |
+| 2 | 6 | 5.578 B | 15,9 ms | 704 B |
+| 6 | 18 | 21.964 B | 53,2 ms | 2.112 B |
+
+Un comando individual resuelve sin Edge Functions. A mil rondas del escenario de seis serían unos 22 MB de respuestas mínimas más tráfico de sincronización y 2,1 MB de recibos antes de purga, sin contar índices ni páginas. Se usa un canal privado por participante activo. Para 20 segundos con seis plazas y siete cambios, estimar siete emisiones y hasta 42 recepciones, más altas, rotaciones, confirmaciones y consultas. A mil rondas son unas 49.000 unidades de envío y recepción estimadas. El fallback de 15 segundos añade cuatro consultas por minuto y cliente visible. No son mediciones de facturación ni de capacidad. Medir duración y mensajes reales en el panel por separado y reservar margen para Arcade antes de un lanzamiento.
