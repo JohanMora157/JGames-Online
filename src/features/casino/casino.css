@@ -1,0 +1,34 @@
+.casino{--gold:#e8c678;--muted:#b2c8be;--accent:#5be5a0;--border:#345548;color:#f3f8f5;font-variant-numeric:tabular-nums;padding:14px 0 40px;overflow-wrap:anywhere}
+body:has(.casino){background:radial-gradient(ellipse at top,#123628,#071510 70%);min-height:100vh}
+.casino h1{font:600 clamp(2rem,5vw,3.4rem)/1.1 Georgia;letter-spacing:-.035em;margin:16px 0}
+.casino a{color:var(--gold);text-decoration:none;padding:12px 0}
+.casino a:hover,.casino a[aria-current=true]{text-decoration:underline}
+.c-row,.c-bar{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.c-bar{border-block:1px solid var(--border);padding:10px 0;margin:10px 0 18px;color:var(--muted)}
+.c-bar strong,.casino li strong{font-size:1.2rem;color:var(--accent)}
+.casino button,.casino input{background:#17392d;padding:10px;border:1px solid var(--border);border-radius:10px;color:inherit;font:inherit}
+.casino button:disabled{opacity:.5;cursor:default}
+.casino input{width:100%}
+.casino button[aria-pressed=true],.casino .c-primary{background:var(--accent);color:#071510;font-weight:700}
+.casino .c-primary{margin:16px 0;width:100%}
+.c-panel,.casino dialog{min-width:0;margin:0;background:#10261f;border:1px solid var(--border);border-radius:18px;padding:18px}
+.casino dialog,.casino form{margin:auto;width:min(100%,530px)}
+.casino dialog::backdrop{background:#04110ed9}
+.c-layout{display:grid;grid-template-columns:minmax(0,1fr) 324px;gap:16px}
+.c-felt,.casino .c-cover{background:repeating-linear-gradient(112deg,#ffffff04 0 1px,#0001 1px 2px),radial-gradient(ellipse,#197755,#10533e 55%,#062d23);border:6px solid #583d25;box-shadow:inset 0 0 0 2px #e8c678,inset 0 0 40px #0008,0 12px 26px #0003;outline:1px solid #d1ac65;outline-offset:-16px;border-radius:30px;display:flex;flex-direction:column;align-items:center;justify-content:space-around;min-height:300px;padding:26px;text-align:center}
+.c-felt>span{color:var(--gold);font:700 1.1rem Georgia;letter-spacing:.2em}
+.c-felt strong{font-size:1.35rem}
+.c-pair{display:flex;gap:4vw;padding:24px 0}
+.c-die{display:grid;grid-template-columns:repeat(3,1fr);width:clamp(68px,15vw,132px);aspect-ratio:1;padding:clamp(7px,1.4vw,14px);gap:8%;background:linear-gradient(145deg,white,#fff5db 72%,#cab48d);border-radius:20%;box-shadow:0 4px #b29a72,0 8px #947c54,0 20px 17px #001e18ad;transform:rotate(-13deg);animation:toss .72s ease-out}
+.c-die:nth-child(2){transform:rotate(14deg);animation-duration:.86s}
+.c-die i{background:radial-gradient(circle at 60% 75%,#284339,#051210);box-shadow:inset 0 3px 2px #0009,0 1px white;border-radius:50%}
+.c-die i:only-child,.c-die:nth-child(2) i{background:#aa2932}
+.casino .c-chip{padding:0;width:49px;height:49px;border-radius:50%;border:4px dashed #fff9df;background:var(--chip);box-shadow:0 3px #071510,inset 0 0 0 2px #0004;font-size:.74rem;font-weight:bold}
+.casino .c-cover{width:min(100%,370px);min-height:200px;color:#fff;position:relative;align-items:flex-start;padding:36px;overflow:hidden}
+.c-cover:after{content:'⚄ ⚂';font-size:clamp(3rem,8vw,5rem);color:#fff4d6;transform:rotate(-18deg);position:absolute;right:10%;text-shadow:0 5px #947c54,0 12px 10px #001d18}
+.c-cover strong{font:600 2.2rem Georgia}
+.casino li{padding:10px;border-bottom:1px solid var(--border)}
+.casino li strong{float:right}
+@keyframes toss{0%{translate:0 -30px;rotate:-320deg;scale:.65}60%{translate:0 8px;rotate:-42deg}80%{translate:0 -10px}}
+@media(max-width:760px){.c-layout{grid-template-columns:minmax(0,1fr);gap:10px}.casino{font-size:.87rem;padding-top:4px}.c-felt{min-height:222px;padding:20px}.c-panel{padding:12px}.c-bar{margin:0 0 10px;padding:4px 0}.c-panel p{margin:8px 0}.casino .c-primary{margin:10px 0}.c-die{padding:7px}.c-felt strong{font-size:1rem}}
+@media(prefers-reduced-motion:reduce){.c-die{animation:none}}

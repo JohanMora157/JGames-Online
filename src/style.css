@@ -87,3 +87,5 @@ header{border-bottom:1px solid var(--border);background:#151923}.bar,main,footer
 .game-stage:fullscreen .space-board{width:min(100%,calc(76vh * 4 / 3))}
 .game-stage:fullscreen .snake-board:not(.traffic-board){max-width:75vh}
 .game-stage:fullscreen .traffic-board{width:min(100%,calc(76vh * 2 / 3))}
+
+@media(max-width:650px){.bar:has(a[href="/casino"]){flex-wrap:wrap;gap:0;padding-top:10px}.bar:has(a[href="/casino"]) nav{width:100%;justify-content:space-between;flex-wrap:wrap;gap:4px}}

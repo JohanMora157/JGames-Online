@@ -5,6 +5,7 @@ import { games, loaders } from './games/registry'
 import { GameBoundary } from './app/GameBoundary'
 import './style.css'
 
+const Casino = import.meta.env.VITE_CASINO === 'true' ? lazy(() => import('./features/casino/Casino')) : null
 const RoomPage = lazy(() => import('./features/lobby/Lobby'))
 const RoomBrowser = lazy(() => import('./features/lobby/Lobby').then(module => ({ default: module.RoomBrowser })))
 const Rankings = lazy(() => import('./features/leaderboard/Rankings'))
@@ -41,8 +42,9 @@ function GamePage() {
 }
 
 function App() {
-  return <><header><div className="bar"><Link className="brand" to="/"><b aria-hidden="true">✦</b> JGames <span>Online</span></Link><nav aria-label="Principal"><NavLink end to="/">Juegos</NavLink><NavLink to="/leaderboards">Clasificaciones</NavLink><NavLink to="/suggestions">Sugerencias</NavLink></nav></div></header>
+  return <><header><div className="bar"><Link className="brand" to="/"><b aria-hidden="true">✦</b> JGames <span>Online</span></Link><nav aria-label="Principal"><NavLink end to="/">Juegos</NavLink>{Casino && <NavLink to="/casino">Casino</NavLink>}<NavLink to="/leaderboards">Clasificaciones</NavLink><NavLink to="/suggestions">Sugerencias</NavLink></nav></div></header>
     <main><Routes>
+      {Casino && <Route path="/casino/*" element={<Suspense fallback={<p>Cargando salón…</p>}><Casino /></Suspense>} />}
       <Route path="/" element={<Catalog />} />
       <Route path="/games/:slug" element={<GamePage />} />
       <Route path="/leaderboards" element={<Suspense fallback={<p role="status">Cargando clasificaciones…</p>}><Rankings /></Suspense>} />

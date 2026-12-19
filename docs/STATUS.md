@@ -149,3 +149,8 @@ Pendientes de lanzamiento: dispositivos físicos y redes distintas, partidas pro
 
 - Tras 13cad39, migración 20261218000100 y programador separado. npm run lint, typecheck, test (31) y build correctos. dist/_redirects comienza por /* sin BOM.
 - PGlite con roles verificó los 36 pares de Dados, reintentos, revisión, identidad, cierre vencido y poda. Sin concurrencia nativa aún. Panel Supabase Free verificado en OPERATIONS. No se aplicó SQL remoto. Siguiente paso, recorrido de Dados en Edge.
+
+### Casino 1–2 · primera sesión jugable
+
+- develop sobre 4d63308. Ruta diferida por VITE_CASINO, apodo, sesión, Dados, cierre y clasificaciones. npm run lint, typecheck, test (31), build, test:e2e (19) y recorrido Edge aislado (1) correctos. Capturas y límites en docs/casino/QA.md. Se precisó el selector del botón de cierre tras una coincidencia doble.
+- Sin despliegue ni escrituras remotas de Casino. Siguiente hito, enumerar premios de rodillos y Plinko.

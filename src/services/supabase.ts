@@ -8,7 +8,7 @@ let pendingSession: Promise<string> | undefined
 
 export function guestToken(): Promise<string> {
   if (!pendingSession) {
-    pendingSession = (async () => {
+    const acquire = async () => {
       if (!supabase) throw new Error('Servicio no configurado')
       const current = await supabase.auth.getSession()
       if (current.error) throw current.error
@@ -16,7 +16,8 @@ export function guestToken(): Promise<string> {
       const next = await supabase.auth.signInAnonymously()
       if (next.error || !next.data.session) throw new Error('Sesión de invitado no disponible')
       return next.data.session.access_token
-    })().finally(() => { pendingSession = undefined })
+    }
+    pendingSession = (navigator.locks ? navigator.locks.request('jgames-guest', acquire) : acquire()).finally(() => { pendingSession = undefined })
   }
   return pendingSession
 }
