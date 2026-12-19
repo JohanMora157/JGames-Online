@@ -6,6 +6,8 @@ import {begin,command,boards,messages,money,type Snapshot,type Command,type Sess
 import Rank from './Rank'
 import './casino.css'
 
+import {Lobby,Seats} from './Tables'
+const Roulette=lazy(()=>import('./Roulette'))
 const Solo=lazy(()=>import('./Solo'))
 const root='/casino'
 const clock=(ms:number)=>Math.max(0,Math.floor(ms/60000))+' min'
@@ -33,6 +35,8 @@ export default function Casino(){
  const s=state?.session
  const active=s&&!s.ended?s:null
  const board=new URLSearchParams(search).get('juego')||'general'
+ const invite=pathname.startsWith('/casino/sala/')?pathname.split('/')[3]:''
+ const lobby=pathname.startsWith('/casino/mesas/')
  const game=pathname.split('/')[3]
  const games=Object.keys(boards).slice(1)
  const remaining=active?Date.parse(active.expires)-time:Infinity
@@ -70,6 +74,16 @@ export default function Casino(){
   const timer=setTimeout(()=>void refresh(),Math.max(500,Date.parse(active.expires)-Date.now()-offset.current+100))
   return ()=>clearTimeout(timer)
  },[active,refresh])
+ const topic=active?.table?.topic
+ const deadline=active?.table?.due
+ useEffect(()=>{
+  if(!topic||!supabase)return
+  const db=supabase
+  const channel=db.channel('casino:'+topic,{config:{private:true}}).on('broadcast',{event:'changed'},()=>void refresh()).subscribe()
+  const poll=setInterval(()=>{if(!document.hidden)void refresh()},15000)
+  const due=deadline?setTimeout(()=>void refresh(),Math.max(200,Date.parse(deadline)-Date.now()-offset.current+120)):undefined
+  return ()=>{clearInterval(poll);clearTimeout(due);void db.removeChannel(channel)}
+ },[topic,deadline,refresh])
  async function send(payload:Command){
   if(lock.current)return
   lock.current=true
@@ -81,6 +95,8 @@ export default function Casino(){
    const data=payload.op==='start'?await begin(String(payload.nick)):await command(cmd).catch(()=>command(cmd))
    accept(data)
    if(data.session?.ended)navigate(root+'/resumen')
+   else if(payload.op==='leave'&&!data.session?.table)navigate(root)
+   else if(payload.op==='enter'&&data.session?.table)navigate(root+'/sala/'+data.session.table.code)
    if(!data.error)audio.tone(360,.09)
   }catch{notice('Sin conexión. Comprueba tu última jugada antes de continuar.')}
   finally{setTimeout(()=>{lock.current=false;wait(false)},450)}
@@ -88,21 +104,22 @@ export default function Casino(){
  const blocked=busy||!!error||remaining<=0
  return <article className="casino">
  <div className="c-row"><Link to="/">← Arcade</Link><Link to={root}>Casino</Link><Link to={root+'/clasificaciones'}>Top 10</Link><button onClick={audio.toggle}>{audio.muted?'Activar sonido':'Silenciar'}</button></div>
- <div className="c-bar"><b>COP virtuales · Sin valor real</b>{active?<><span>{active.nick} · {clock(time-Date.parse(active.started))}</span><strong>Saldo {money(active.balance)}</strong>
+ {active?.table&&<button disabled={busy} onClick={refresh}>Sincronizar mesa</button>}<div className="c-bar"><b>COP virtuales · Sin valor real</b>{active?<><span>{active.nick} · {clock(time-Date.parse(active.started))}</span><strong>Saldo {money(active.balance)}</strong>
  {active.pending&&<Link to="/casino/jugar/mines">Continuar Minas · Reserva {money(active.reserved)}</Link>}<button disabled={blocked} onClick={()=>dialog.current?.showModal()}>Finalizar sesión</button></>:s&&<Link to={root+'/resumen'}>Último resumen</Link>}</div>
  {active&&remaining<120000&&<div>Tu sesión está por vencer. <button disabled={blocked} onClick={()=>send({op:'continue'})}>Seguir jugando</button></div>}
  {error&&<p role="alert">{error} <button disabled={busy} onClick={refresh}>Sincronizar</button></p>}
  {busy&&<small role="status">Confirmando con el servidor…</small>}
  {pathname===root+'/clasificaciones'?<Rank key={board} board={board in boards?board:'general'}/>:
  pathname===root+'/resumen'?s?.ended?<Summary s={s}/>:<p>{busy?'Consultando…':'Sin resumen disponible.'}</p>:
- pathname===root+'/jugar/'+game && games.includes(game)?active?active.pending&&game!=="mines"?<p>Tienes una partida pendiente en Minas. Termínala antes de jugar otra ronda.</p>:<Suspense fallback="Cargando dados…"><Solo key={game} game={game} s={active} busy={blocked} send={send}/></Suspense>:
+ active?.table?<><Seats s={active} time={time} busy={blocked} send={send}/><Suspense fallback="Cargando mesa…"><Roulette s={active} send={send} busy={blocked}/></Suspense></>:
+ (pathname===root+'/jugar/'+game && games.includes(game))||invite||(lobby&&game==='roulette')?active?active.pending&&game!=="mines"?<p>Tienes una partida pendiente en Minas. Termínala antes de jugar otra ronda.</p>:lobby||invite?<Lobby game={game} invite={invite} send={send} busy={blocked}/>:<Suspense fallback="Cargando mesa…">{game==='roulette'?<Roulette s={active} send={send} busy={blocked}/>:<Solo key={game} game={game} s={active} busy={blocked} send={send}/>}</Suspense>:
  <form className="c-panel" onSubmit={e=>{e.preventDefault();void send({op:'start',nick:new FormData(e.currentTarget).get('nick')})}}>
  <h1>¿Cómo quieres aparecer en el ranking?</h1><p>Usa un apodo. Si clasificas, será público.</p>
  <input required name="nick" aria-label="Apodo" placeholder="Tu apodo" maxLength={24} autoComplete="off"/>
  <button className="c-primary" disabled={busy||!supabase}>Comenzar con 50.000 COP virtuales</button>
  <small>Tras 30 minutos sin jugar, la sesión se cierra. Borrar los datos del navegador puede impedir recuperarla.</small></form>:
  <><h1>Casino</h1><p>Una sesión, un saldo. Solo fichas gratuitas.</p>
- <div className="c-grid">{games.map(id=><Link key={id} className={'c-cover '+id} to={root+'/jugar/'+id}><span>Individual</span><strong>{boards[id]}</strong><span>{active?'Continuar':'Jugar'} →</span></Link>)}</div></>}
+ <div className="c-grid">{games.map(id=><div key={id}><Link className={'c-cover '+id} to={root+'/jugar/'+id}><span>Individual</span><strong>{boards[id]}</strong><span>{active?'Continuar':'Jugar'} →</span></Link>{id==='roulette'&&<Link className="online-link" to="/casino/mesas/roulette">Mesas públicas y privadas →</Link>}</div>)}</div></>}
  <dialog ref={dialog}><h2>¿Finalizar sesión?</h2><p>Tu saldo final será el que cuenta para la clasificación general.</p>
  <div className="c-row"><button onClick={()=>dialog.current?.close()}>Cancelar</button><button disabled={blocked} onClick={()=>{dialog.current?.close();void send({op:'finish'})}}>Confirmar cierre</button></div></dialog>
  </article>

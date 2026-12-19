@@ -58,3 +58,16 @@ body:has(.casino)>#root>header{display:none}
 @keyframes gem{from{transform:rotateY(90deg)}}
 @media(prefers-reduced-motion:reduce){.mine-board svg{animation:none}}
 .casino .c-cover.mines:after{content:'✦ ✦';font-size:2rem}
+
+.wheel{width:min(100%,400px);filter:drop-shadow(0 12px 8px #061a16aa)}
+.wheel .disc{animation:wheelSpin 2s cubic-bezier(.2,.8,.2,1)}
+.wheel .ball{animation:ballSpin 2s cubic-bezier(.2,.8,.2,1);transform:rotate(var(--stop))}
+@keyframes wheelSpin{from{transform:rotate(-720deg)}to{transform:rotate(0)}}
+@keyframes ballSpin{from{transform:rotate(1080deg)}to{transform:rotate(var(--stop))}}
+.still .disc{animation:none}
+.bet-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:6px}
+.bet-grid.full{grid-template-columns:repeat(6,minmax(0,1fr));max-height:230px;overflow:auto}
+.casino .bet-grid button{font-size:.83rem;padding:3px}
+.online-link{display:block}
+.casino .c-cover.roulette:after{content:'◉'}
+@media(prefers-reduced-motion:reduce){.wheel .disc,.wheel .ball{animation:none}}

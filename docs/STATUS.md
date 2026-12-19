@@ -162,3 +162,8 @@ Pendientes de lanzamiento: dispositivos físicos y redes distintas, partidas pro
 ### Casino 4 · develop sobre bbeadea
 
 - Minas reserva una vez, oculta posiciones y permite recuperar tras recargar. PGlite comprobó 1.250 y 1.578, duplicado, casilla inválida, expiración con aciertos y ausencia de hidden en la proyección. Edge a 360 px recuperó la ronda y cobró 1.578. Revisado resultado, el panel de nueva apuesta requiere scroll. Lint, tipos, 31 Vitest, build y recorrido de Casino correctos. Siguiente paso, membresía y ruleta compartida. Sigue sin aplicar en remoto.
+
+### Casino 5–6 · develop sobre 5a8d9a5
+
+- Mesas públicas y privadas, búsqueda rápida, invitación y salida diferida. Ruleta europea con reserva compartida de 20 s desde la primera apuesta. SQL local verificó privacidad, dos asientos, 7 con apuesta combinada, cero y liquidación común. Dos contextos Edge independientes con apodo repetido y Auth simulado confirmaron rojo, recargaron y recibieron 1 y 50.100 cada uno. Se adelantó el plazo en la base de prueba. Falta validar Realtime remoto, concurrencia nativa, revancha y ajuste de altura de rueda.
+- Pasaron lint, typecheck, 31 Vitest, build y dos Playwright de Casino. Siguiente, motor de cartas y blackjack.

@@ -9,3 +9,5 @@ El 18/12/2026 el panel de la organización vinculada indicó Free, base de datos
 5. Para retirar el módulo, desactivar enabled en casino.boards (general controla nuevas sesiones). Mantener consultas y cierre hasta que no haya exposición ni sesiones abiertas. Después desactivar la bandera. Conservar casino.scores.
 
 Cada jugada instantánea usa una RPC de PostgreSQL con bloqueo por identidad y sesión. Los comandos llevan clave, sesión y revisión. Los inicios usan un ticket opaco de diez minutos con rotación al abrir. La purga elimina recibos y resúmenes tras 24 horas. El cierre al consultar no depende del reloj del navegador.
+
+Tras migrar y comprobar realtime.send y realtime.messages en Supabase, aplicar supabase/operations/casino_realtime.sql. El canal privado casino por UUID solo emite invalidación. Los cambios de miembros rotan el tema. Sin Realtime el cliente cuenta con resincronización manual, al vencimiento y cada 15 segundos con mesa activa.

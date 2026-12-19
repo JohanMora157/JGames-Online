@@ -22,7 +22,7 @@ it('settles all 36 dice pairs, protects sessions and ranks only confirmed net ga
     expect((await db.query('select casino.dice(3,4,\'seven\',1000) gross')).rows).toEqual([{gross:6000}])
     await db.exec('set role authenticated')
     await expect(db.exec('select * from casino.sessions')).rejects.toThrow()
-    const call = async (cmd:object={}) => (await db.query<{r:{ticket:string,session:{id:string,rev:number,pending:{safe:number[],cash:number},reserved:number,balance:number,reason:string,last:{net:number}},error?:string}}>('select public.casino_command($1) r',[JSON.stringify(cmd)])).rows[0].r
+    const call = async (cmd:object={}) => (await db.query<{r:{ticket:string,session:{id:string,rev:number,room:string,table:{rev:number,result:{number:number}},pending:{safe:number[],cash:number},reserved:number,balance:number,reason:string,last:{net:number}},error?:string}}>('select public.casino_command($1) r',[JSON.stringify(cmd)])).rows[0].r
     const start={op:'start',key:crypto.randomUUID(),ticket:(await call()).ticket,nick:'Ángel'}
     const {session:s}=await call(start)
     expect(s.balance).toBe(50000)
@@ -54,6 +54,35 @@ it('settles all 36 dice pairs, protects sessions and ranks only confirmed net ga
     expect(closed.reason).toBe('idle')
     expect(closed.balance).toBe(result.session.balance+578)
     expect(closed.reserved).toBe(0)
+    await db.exec('reset role')
+    expect((await db.query(`select casino.roulette('{"7":100,"black":100}',7) win,casino.roulette('{"even":100}',0) zero`)).rows[0]).toEqual({win:3600,zero:0})
+    await db.exec("set role authenticated")
+    const player=async(n:number)=>db.exec("set app.player='10000000-0000-4000-8000-00000000000"+n+"'")
+    const act=async(data:object)=>{
+      const current=(await call()).session
+      return call({...data,id:current.id,rev:current.rev,key:crypto.randomUUID()})
+    }
+    const open=async()=>call({...start,ticket:(await call()).ticket,key:crypto.randomUUID()})
+    await open()
+    const room=(await act({op:'enter',game:'roulette',mode:'private'})).session.room
+    expect(room).toHaveLength(8)
+    expect((await db.query("select * from public.casino_tables('roulette')")).rows).toHaveLength(0)
+    await player(2)
+    await open()
+    await act({op:'enter',mode:'join',code:room})
+    for(const n of [1,2]){
+      await player(n)
+      const tableRev=(await call()).session.table.rev
+      const wager=await act({op:'roulette',bets:{red:100},tableRev})
+      expect(wager.session.reserved).toBe(100)
+    }
+    await db.exec("reset role; update casino.rooms set due=now(); select casino.sweep(); set role authenticated")
+    const first=(await call()).session
+    expect(first.reserved).toBe(0)
+    await player(1)
+    expect((await call()).session.table.result).toEqual(first.table.result)
+    await act({op:'leave'})
+    expect((await call()).session.table).toBeNull()
     await db.exec("reset role; truncate casino.scores; select casino.rank('general',gen_random_uuid(),'Test',50000+i) from generate_series(-1,20) i; set role anon")
     const top=await db.query("select * from public.casino_top('general')")
     expect(top.rows).toHaveLength(10)
