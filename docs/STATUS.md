@@ -138,3 +138,9 @@ Pendientes de lanzamiento: dispositivos físicos y redes distintas, partidas pro
 
 - Se creó el proyecto independiente `jgames-online-johan` en el equipo Free del propietario, con GitHub, rama `main`, directorio `dist` y las variables públicas de Supabase. La revisión promovida 1084a28 pasó lint, typecheck, build, 30 Vitest y 19 Playwright.
 - El primer despliegue falló durante la instalación de Node porque `.nvmrc` llevaba una marca BOM UTF-8. Se retiró la marca y se conservó Node 24. La migración del dominio se realizará después de validar el nuevo despliegue.
+
+## 18/12/2026 · Casino 0 · develop
+
+- main dca6aa7 publicado. HTTPS de johanmora.online y www responde con JGames. Dominio transferido del portafolio al proyecto independiente. Se conservaron los registros de correo. Preflight de rank 204.
+- Revisadas capturas locales de portada y Snake desde navegación interna en Edge. Acceso directo a /games/snake da 404 en producción. Retirada la marca BOM de public/_redirects en develop, pendiente comprobar tras publicar.
+- npm run lint, typecheck, test (30), build y test:e2e -- --workers=1 (19) correctos en la referencia. Mapa en docs/casino/README.md. Docker detenido. Cron existente para sugerencias. Siguiente prueba en PGlite con sesiones y Dados. No aplicar cambios remotos sin verificar capacidad.
