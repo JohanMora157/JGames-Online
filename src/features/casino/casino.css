@@ -49,3 +49,12 @@ body:has(.casino){background:radial-gradient(ellipse at top,#123628,#071510 70%)
 body:has(.casino)>#root>header{display:none}
 .casino>.c-row{justify-content:flex-start;gap:18px}
 .casino>.c-row button{margin-left:auto}
+
+.mine-board{display:grid;width:min(100%,320px);grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0}
+.casino .mine-board button{padding:3px;aspect-ratio:1;background:linear-gradient(#387f66,#125440);box-shadow:0 3px #062219,inset 0 1px #78bc9d;border:1px solid #07382e;color:#74ac92}
+.casino .mine-board button:disabled{opacity:1}
+.mine-board svg{display:block;width:100%;animation:gem .3s ease-out}
+.mine-board span{color:#ff966e;font-size:1.6rem}
+@keyframes gem{from{transform:rotateY(90deg)}}
+@media(prefers-reduced-motion:reduce){.mine-board svg{animation:none}}
+.casino .c-cover.mines:after{content:'✦ ✦';font-size:2rem}

@@ -14,7 +14,7 @@ create table casino.sessions(
  started timestamptz not null default clock_timestamp(), expires timestamptz not null default clock_timestamp()+interval '30 min',
  ended timestamptz, reason text, position int, peak bigint not null default 50000,
  rounds int not null default 0, wins int not null default 0, losses int not null default 0,
- best bigint not null default 0, best_game text, last jsonb
+ best bigint not null default 0, best_game text, last jsonb, reserved int not null default 0 check(reserved between 0 and 10000), pending jsonb, hidden int[]
 );
 create unique index on casino.sessions(player) where ended is null;
 create index on casino.sessions(player,started desc);
@@ -64,6 +64,13 @@ $$;
 create function casino.finish(s casino.sessions,why text) returns casino.sessions
 language plpgsql set search_path='' as $$
 begin
+ if s.pending is not null then
+  declare original_expiry timestamptz:=s.expires;
+  begin
+   s:=casino.mine_end(s,false);
+   s.expires:=original_expiry;
+  end;
+ end if;
  if s.ended is null then
   update casino.sessions set ended=case when why='idle' then s.expires else clock_timestamp() end,
    reason=why,position=casino.rank('general',s.id,s.nick,s.balance),rev=s.rev+1
@@ -103,12 +110,33 @@ begin
  end loop;
  return numerator/denominator;
 end $$;
+create function casino.mine_end(s casino.sessions, lost boolean) returns casino.sessions
+language plpgsql set search_path='' as $$
+declare amount int:=s.reserved; result jsonb:=s.pending; gross int;
+begin
+ gross:=case when lost then 0 else (result->>'cash')::int end;
+ if jsonb_array_length(result->'safe')>0 or lost then result:=result||jsonb_build_object('mines',s.hidden); end if;
+ update casino.sessions set balance=balance+reserved,reserved=0,hidden=null,pending=null where id=s.id returning * into s;
+ if jsonb_array_length(result->'safe')=0 and not lost then return s; end if;
+ return casino.settle(s,'mines',amount,gross,result);
+end $$;
 create function casino.play(s casino.sessions,c jsonb) returns casino.sessions
 language plpgsql set search_path='' as $$
 declare a int; b int; amount int:=(c->>'amount')::int; choice text:=c->>'choice';
- x int[]; slot int;
+ x int[]; slot int; pool int[]; pick int;
 begin
- if c->>'op'='slots' then
+ if c->>'op'='mines' then
+  pool:=array(select generate_series(0,24));
+  x:='{}';
+  for i in 1..(c->>'count')::int loop
+   pick:=pool[casino.draw(array_length(pool,1))+1];
+   x:=array_append(x,pick); pool:=array_remove(pool,pick);
+  end loop;
+  update casino.sessions set rev=rev+1,expires=clock_timestamp()+interval '30 min',hidden=x,
+   balance=balance-amount,reserved=amount,pending=jsonb_build_object('count',c->'count','safe','[]'::jsonb,'cash',amount)
+   where id=s.id returning * into s;
+  return s;
+ elsif c->>'op'='slots' then
   x:=array[casino.draw(6),casino.draw(6),casino.draw(6)];
   return casino.settle(s,'slots',amount,amount*casino.slots(x),jsonb_build_object('faces',x));
  elsif c->>'op'='plinko' then
@@ -123,7 +151,7 @@ end $$;
 create function public.casino_command(cmd jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
 declare
  u uuid:=auth.uid(); op text:=coalesce(cmd->>'op','current'); k uuid;
- s casino.sessions; actor casino.actors; r casino.receipts; nick text; amount int; err text;
+ s casino.sessions; actor casino.actors; r casino.receipts; nick text; amount int; err text; cell int; hits int;
  fields text[]:=array['op','key','id','rev'];
 begin
  if u is null or cmd is null or jsonb_typeof(cmd)<>'object' or pg_column_size(cmd)>2048 then raise exception 'INVALID'; end if;
@@ -159,10 +187,30 @@ begin
    end if;
   elsif s.id is null or s.id::text is distinct from cmd->>'id' or s.ended is not null then err:='SESSION_EXPIRED';
   elsif to_jsonb(s.rev) is distinct from cmd->'rev' then err:='STALE_REVISION';
+  elsif s.pending is not null and op='finish' and cmd-fields='{}' then
+   s:=casino.mine_end(s,false);
+   s:=casino.finish(s,'manual');
+  elsif s.pending is not null and op='cash' and cmd-fields='{}' and jsonb_array_length(s.pending->'safe')>0 then
+   s:=casino.mine_end(s,false);
+  elsif s.pending is not null and op='reveal' and cmd-(fields||array['cell'])='{}'
+    and jsonb_typeof(cmd->'cell')='number' and cmd->>'cell' ~ '^([0-9]|1[0-9]|2[0-4])$' then
+   cell:=(cmd->>'cell')::int;
+   if s.pending->'safe' @> jsonb_build_array(cell) then err:='ALREADY_OPEN';
+   elsif cell=any(s.hidden) then s:=casino.mine_end(s,true);
+   else
+    hits:=jsonb_array_length(s.pending->'safe')+1;
+    update casino.sessions set rev=rev+1,expires=clock_timestamp()+interval '30 min',
+     pending=pending||jsonb_build_object('safe',(pending->'safe')||jsonb_build_array(cell),
+     'cash',casino.mine_return(reserved,(pending->>'count')::int,hits))
+     where id=s.id returning * into s;
+    if hits=8 then s:=casino.mine_end(s,false); end if;
+   end if;
+  elsif s.pending is not null and op<>'continue' then err:=case when op in ('reveal','cash') then 'INVALID' else 'ROUND_PENDING' end;
   elsif op in ('finish','continue') and cmd-fields='{}' then
    if op='finish' then s:=casino.finish(s,'manual');
    else update casino.sessions set expires=clock_timestamp()+interval '30 minutes',rev=rev+1 where id=s.id returning * into s; end if;
   elsif ((op='dice' and cmd-(fields||array['amount','choice'])='{}' and cmd->>'choice' in ('low','seven','high'))
+   or (op='mines' and cmd-(fields||array['amount','count'])='{}' and cmd->'count' in ('3'::jsonb,'5'::jsonb,'8'::jsonb))
    or (op in ('slots','plinko') and cmd-(fields||array['amount'])='{}'))
    and jsonb_typeof(cmd->'amount')='number' and cmd->>'amount' ~ '^[1-9][0-9]{2,4}$' then
    amount:=(cmd->>'amount')::int;
@@ -176,7 +224,7 @@ begin
    insert into casino.receipts(player,key,body,result) values(u,k,cmd,r.result);
   end if;
  end if;
- return jsonb_build_object('now',clock_timestamp(),'ticket',actor.ticket,'session',case when s.id is not null then to_jsonb(s)-'player' end,
+ return jsonb_build_object('now',clock_timestamp(),'ticket',actor.ticket,'session',case when s.id is not null then to_jsonb(s)-'player'-'hidden' end,
  'receipt',r.result,'error',err);
 end $$;
 

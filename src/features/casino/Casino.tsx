@@ -89,13 +89,13 @@ export default function Casino(){
  return <article className="casino">
  <div className="c-row"><Link to="/">← Arcade</Link><Link to={root}>Casino</Link><Link to={root+'/clasificaciones'}>Top 10</Link><button onClick={audio.toggle}>{audio.muted?'Activar sonido':'Silenciar'}</button></div>
  <div className="c-bar"><b>COP virtuales · Sin valor real</b>{active?<><span>{active.nick} · {clock(time-Date.parse(active.started))}</span><strong>Saldo {money(active.balance)}</strong>
- <button disabled={blocked} onClick={()=>dialog.current?.showModal()}>Finalizar sesión</button></>:s&&<Link to={root+'/resumen'}>Último resumen</Link>}</div>
+ {active.pending&&<Link to="/casino/jugar/mines">Continuar Minas · Reserva {money(active.reserved)}</Link>}<button disabled={blocked} onClick={()=>dialog.current?.showModal()}>Finalizar sesión</button></>:s&&<Link to={root+'/resumen'}>Último resumen</Link>}</div>
  {active&&remaining<120000&&<div>Tu sesión está por vencer. <button disabled={blocked} onClick={()=>send({op:'continue'})}>Seguir jugando</button></div>}
  {error&&<p role="alert">{error} <button disabled={busy} onClick={refresh}>Sincronizar</button></p>}
  {busy&&<small role="status">Confirmando con el servidor…</small>}
  {pathname===root+'/clasificaciones'?<Rank key={board} board={board in boards?board:'general'}/>:
  pathname===root+'/resumen'?s?.ended?<Summary s={s}/>:<p>{busy?'Consultando…':'Sin resumen disponible.'}</p>:
- pathname===root+'/jugar/'+game && games.includes(game)?active?<Suspense fallback="Cargando dados…"><Solo key={game} game={game} s={active} busy={blocked} send={send}/></Suspense>:
+ pathname===root+'/jugar/'+game && games.includes(game)?active?active.pending&&game!=="mines"?<p>Tienes una partida pendiente en Minas. Termínala antes de jugar otra ronda.</p>:<Suspense fallback="Cargando dados…"><Solo key={game} game={game} s={active} busy={blocked} send={send}/></Suspense>:
  <form className="c-panel" onSubmit={e=>{e.preventDefault();void send({op:'start',nick:new FormData(e.currentTarget).get('nick')})}}>
  <h1>¿Cómo quieres aparecer en el ranking?</h1><p>Usa un apodo. Si clasificas, será público.</p>
  <input required name="nick" aria-label="Apodo" placeholder="Tu apodo" maxLength={24} autoComplete="off"/>

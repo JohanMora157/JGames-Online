@@ -1,13 +1,13 @@
 import { guestToken, supabase } from '../../services/supabase'
 
-export type Result = { game:string, amount:number, gross:number, net:number, position:number|null, faces:number[], choice:string }
-export type Session = { id:string, nick:string, balance:number, rev:number, started:string, expires:string, ended:string|null,
+export type Result = { safe?:number[], mines?:number[], game:string, amount:number, gross:number, net:number, position:number|null, faces:number[], choice:string }
+export type Session = { reserved:number, pending:{count:number,safe:number[],cash:number}|null, id:string, nick:string, balance:number, rev:number, started:string, expires:string, ended:string|null,
   reason:string, peak:number, best:number, best_game:string, rounds:number, wins:number, losses:number, position:number|null, last:Result|null }
 export type Snapshot = { now:string, session:Session|null, ticket:string, error:string|null }
 export type Command = Record<string,unknown>
 export const money = (n:number) => new Intl.NumberFormat('es-CO').format(n)
 export const choices = {low:'Bajo · 2–6',seven:'Siete',high:'Alto · 8–12'}
-export const boards:Record<string,string>={general:'General',dice:'Dados',slots:'Tragamonedas',plinko:'Plinko'}
+export const boards:Record<string,string>={general:'General',dice:'Dados',slots:'Tragamonedas',plinko:'Plinko',mines:'Minas'}
 export async function command(cmd:Command):Promise<Snapshot> {
   if (!supabase) throw Error('Sin configuración')
   const {data,error}=await supabase.rpc('casino_command',{cmd}).abortSignal(AbortSignal.timeout(12000))

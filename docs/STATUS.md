@@ -158,3 +158,7 @@ Pendientes de lanzamiento: dispositivos físicos y redes distintas, partidas pro
 ### Casino 3 · develop sobre 92c6149
 
 - Ampliada migración aún sin aplicar. PGlite enumeró 216 ternas (6 triples, 90 parejas y 120 distintas) y 256 rutas de Plinko, ambas con suma ponderada exacta. Lint, tipos, 31 Vitest, build y recorrido Edge pasaron. Revisadas capturas con tres lunas en la línea central y ocho pasos a la derecha en la ranura 8. Siguiente prueba, reservas privadas en Minas.
+
+### Casino 4 · develop sobre bbeadea
+
+- Minas reserva una vez, oculta posiciones y permite recuperar tras recargar. PGlite comprobó 1.250 y 1.578, duplicado, casilla inválida, expiración con aciertos y ausencia de hidden en la proyección. Edge a 360 px recuperó la ronda y cobró 1.578. Revisado resultado, el panel de nueva apuesta requiere scroll. Lint, tipos, 31 Vitest, build y recorrido de Casino correctos. Siguiente paso, membresía y ruleta compartida. Sigue sin aplicar en remoto.

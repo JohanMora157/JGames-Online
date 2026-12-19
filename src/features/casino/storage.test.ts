@@ -22,7 +22,7 @@ it('settles all 36 dice pairs, protects sessions and ranks only confirmed net ga
     expect((await db.query('select casino.dice(3,4,\'seven\',1000) gross')).rows).toEqual([{gross:6000}])
     await db.exec('set role authenticated')
     await expect(db.exec('select * from casino.sessions')).rejects.toThrow()
-    const call = async (cmd:object={}) => (await db.query<{r:{ticket:string,session:{id:string,rev:number,balance:number,reason:string,last:{net:number}},error?:string}}>('select public.casino_command($1) r',[JSON.stringify(cmd)])).rows[0].r
+    const call = async (cmd:object={}) => (await db.query<{r:{ticket:string,session:{id:string,rev:number,pending:{safe:number[],cash:number},reserved:number,balance:number,reason:string,last:{net:number}},error?:string}}>('select public.casino_command($1) r',[JSON.stringify(cmd)])).rows[0].r
     const start={op:'start',key:crypto.randomUUID(),ticket:(await call()).ticket,nick:'Ángel'}
     const {session:s}=await call(start)
     expect(s.balance).toBe(50000)
@@ -33,10 +33,27 @@ it('settles all 36 dice pairs, protects sessions and ranks only confirmed net ga
     expect((await call(roll)).session).toEqual(result.session)
     expect((await call({...roll,amount:200})).error).toBe('CONFLICT')
     expect((await call({...roll,key:crypto.randomUUID()})).error).toBe('STALE_REVISION')
+    const beginMine={op:'mines',key:crypto.randomUUID(),id:s.id,rev:result.session.rev,amount:1000,count:5}
+    const mine=await call(beginMine)
+    expect(mine.session.reserved).toBe(1000)
+    expect(JSON.stringify(mine)).not.toContain('hidden')
+    expect((await call()).session).toEqual(mine.session)
+    await db.exec('reset role; update casino.sessions set hidden=array[0,1,2,3,4]; set role authenticated')
+    const reveal={op:'reveal',key:crypto.randomUUID(),id:s.id,rev:mine.session.rev,cell:6}
+    const hit=await call(reveal)
+    expect(hit.session.pending.cash).toBe(1250)
+    expect((await call(reveal)).session).toEqual(hit.session)
+    expect((await call({...reveal,key:crypto.randomUUID(),rev:hit.session.rev})).error).toBe('ALREADY_OPEN')
+    expect((await call({...reveal,key:crypto.randomUUID(),rev:hit.session.rev,cell:25})).error).toBe('INVALID')
+    const second=await call({...reveal,key:crypto.randomUUID(),rev:hit.session.rev,cell:7})
+    expect(second.session.pending.cash).toBe(1578)
     await db.exec("set app.player='10000000-0000-4000-8000-000000000002'")
     expect((await call()).session).toBeNull()
     await db.exec("reset role; set app.player='10000000-0000-4000-8000-000000000001'; update casino.sessions set expires=now(); set role authenticated")
-    expect((await call()).session.reason).toBe('idle')
+    const closed=(await call()).session
+    expect(closed.reason).toBe('idle')
+    expect(closed.balance).toBe(result.session.balance+578)
+    expect(closed.reserved).toBe(0)
     await db.exec("reset role; truncate casino.scores; select casino.rank('general',gen_random_uuid(),'Test',50000+i) from generate_series(-1,20) i; set role anon")
     const top=await db.query("select * from public.casino_top('general')")
     expect(top.rows).toHaveLength(10)
