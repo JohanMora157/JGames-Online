@@ -43,3 +43,5 @@ Matriz de referencia. Todo criterio sin evidencia explícita queda pendiente, in
 | U04 | Entrar y salir 20 veces | Sin acumulación de canvas, timers, audio ni canales |
 | A01 | Abrir Arcade después de Casino y viceversa | Mismos juegos, enlaces, salas y clasificaciones anteriores |
 | A02 | Casino desactivado por configuración | Arcade inicia normalmente y no se crean sesiones de Casino |
+
+Para R05, S01, B01 y S06 instalar en la carpeta aislada con npm install --prefix test-results/pg-polish embedded-postgres@18.7.0-beta.19 y ejecutar node tests/casino/native.mjs. El script inicia un clúster nuevo con UTF-8, usa 20 conexiones simultáneas y lo detiene. No toma la URL de Supabase. La prueba conserva los datos de ensayo en test-results excluido de Git.

@@ -69,5 +69,37 @@ test('two isolated browsers share one roulette outcome',async({browser})=>{
   await page.reload()
   await expect(page.getByText('Saldo 49.100')).toBeVisible()
  }
+ for(const page of pages)await page.getByText('Salir de mesa').click()
+ await db.exec('create or replace function casino.deck() returns int[] language sql as $$select array(select generate_series(0,51))$$')
+ for(const [i,page] of pages.entries()){
+  await expect(page.locator('code')).toHaveCount(0)
+  await page.goto(i?pages[0].url().replace(/.*\/casino/,'/casino'):'/casino/mesas/poker')
+  await page.getByRole('button',{name:i?'Unirme':'Crear privada'}).click()
+  await expect(page.locator('code')).toBeVisible()
+ }
+ for(const page of pages){
+  await page.getByText('Sincronizar mesa').click()
+  await page.getByText('Confirmar entrada').click()
+  await expect(page.getByText('Saldo 48.100')).toBeVisible()
+ }
+ for(const [step,i] of [0,1,1,0,1,0,1,0].entries()){
+  const page=pages[i]
+  await page.reload()
+  await expect(page.getByText('Tu turno')).toBeVisible()
+  if(await page.getByText('Igualar 50').count()){
+   await expect(page.locator('.playing-card')).toHaveCount(2)
+   await page.getByText('Igualar 50').click()
+  }else await page.getByText('Pasar',{exact:true}).click()
+  if(step===1)await expect(page.locator('.playing-card')).toHaveCount(5)
+  else await expect(page.getByText('Tu turno')).toHaveCount(0)
+ }
+ for(const page of pages){
+  await page.reload()
+  await expect(page.getByText('Otra mano')).toBeVisible()
+  await page.screenshot({path:'test-results/ref/poker.png'})
+  await page.getByText('Otra mano').click()
+  await expect(page.getByText('Otra mano')).toHaveCount(0)
+ }
+ await expect(pages[1].getByText('Tu turno')).toBeVisible()
  }finally{for(const p of pages)await p.close();await db.close()}
 })

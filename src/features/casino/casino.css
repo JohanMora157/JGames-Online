@@ -86,3 +86,11 @@ body:has(.casino)>#root>header{display:none}
 .casino .c-layout .c-panel{align-self:start}
 .casino .c-layout .c-panel>p{font-size:.9rem;margin:8px 0}
 @media(min-width:761px){.casino .c-layout fieldset{max-height:65vh;overflow:auto}}
+
+.opponents{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.opponents>div,.acting{background:#0a271fc9;border-radius:12px;padding:6px}
+.acting{outline:2px solid var(--gold)}
+.poker-table .playing-card{font-size:clamp(.8rem,2vw,1.2rem)}
+.opponents .playing-card{font-size:.7rem}
+.poker-table{gap:10px}
+.casino .c-cover.poker:after{content:'K♥';font:700 3rem Georgia}

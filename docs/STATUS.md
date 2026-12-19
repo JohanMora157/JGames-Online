@@ -171,3 +171,8 @@ Pendientes de lanzamiento: dispositivos físicos y redes distintas, partidas pro
 ### Casino 7 · develop sobre 8e3391c
 
 - Blackjack individual y de mesa con baraja privada, doble, división y crupier. PGlite verificó ases, natural, empate, doble tras división y vista con una sola carta del crupier. Edge con dos contextos jugó turnos sucesivos, recarga y cierre con saldo 49.100 para ambos. Se corrigió selector ambiguo de Repartir. Pasaron lint, tipos, 31 Vitest, build y pruebas de Casino en ejecuciones separadas. Pendiente póker, QA extendida y despliegue.
+
+### Casino 8 · develop sobre 63b289c
+
+- Motor Hold’em con ciegas, turnos, baraja, cartas comunitarias, siete cartas, all-in y botes laterales. SQL de seis asientos conservó 21.000 fichas sin reservas. Edge aislado recorrió las cuatro calles con dos jugadores y comenzó nueva mano con el botón rotado. Se ajustó la prueba para el turno consecutivo de la ciega grande al pasar al flop.
+- Pasaron lint, tipos, 31 Vitest y build. PostgreSQL nativo inicializado con UTF-8 confirmó en 20 conexiones un saldo inicial, una liquidación, un cierre y el top 10 exacto. Pendientes arte, pruebas extendidas, operación y verificación remota. No modificar main.

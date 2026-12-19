@@ -16,6 +16,11 @@ it('settles all 36 dice pairs, protects sessions and ranks only confirmed net ga
       casino.bj_pay('[0,9]','[9,8]',1000,true) ordinary,
       (select count(distinct c)::int from unnest(casino.deck()) c) unique_cards`)).rows[0])
       .toEqual({aces:17,soft:17,natural_pay:2500,push:1000,bust:0,ordinary:2000,unique_cards:52})
+    expect((await db.query(`select casino.seven(array[0,14,28,42,4,9,12]) wheel,
+      casino.seven(array[0,9,10,11,12,14,16]) royal,
+      casino.pots(array[1000,2500,2500,0,0,0],'{"1":[6],"2":[4],"3":[2]}',1) prizes,
+      casino.pots(array[101,101,101,0,0,0],'{"1":[4],"2":[4]}',1) odd`)).rows[0])
+      .toEqual({wheel:[4,5],royal:[8,14],prizes:[3000,3000,0,0,0,0],odd:[151,152,0,0,0,0]})
     const reels=await db.query(`with spins as (select casino.slots(array[a,b,c]) x from generate_series(0,5) a,generate_series(0,5) b,generate_series(0,5) c)
       select count(*) filter(where x>1)::int triples,count(*) filter(where x=1)::int pairs,count(*) filter(where x=0)::int losses,sum(x)::int total from spins`)
     expect(reels.rows[0]).toEqual({triples:6,pairs:90,losses:120,total:216})
@@ -29,7 +34,7 @@ it('settles all 36 dice pairs, protects sessions and ranks only confirmed net ga
     expect((await db.query('select casino.dice(3,4,\'seven\',1000) gross')).rows).toEqual([{gross:6000}])
     await db.exec('set role authenticated')
     await expect(db.exec('select * from casino.sessions')).rejects.toThrow()
-    const call = async (cmd:object={}) => (await db.query<{r:{ticket:string,session:{id:string,rev:number,room:string,table:{rev:number,result:{number:number}},pending:{safe:number[],cash:number},reserved:number,balance:number,reason:string,last:{net:number}},error?:string}}>('select public.casino_command($1) r',[JSON.stringify(cmd)])).rows[0].r
+    const call = async (cmd:object={}) => (await db.query<{r:{ticket:string,session:{id:string,rev:number,room:string,stack:number,table:{rev:number,result:{number:number,turn:number,board:number[]}},pending:{safe:number[],cash:number},reserved:number,balance:number,reason:string,last:{net:number}},error?:string}}>('select public.casino_command($1) r',[JSON.stringify(cmd)])).rows[0].r
     const start={op:'start',key:crypto.randomUUID(),ticket:(await call()).ticket,nick:'Ángel'}
     const {session:s}=await call(start)
     expect(s.balance).toBe(50000)
@@ -102,6 +107,31 @@ it('settles all 36 dice pairs, protects sessions and ranks only confirmed net ga
     const end=await act({op:'card',move:'stand',tableRev:doubled.session.table.rev})
     expect(end.session.reserved).toBe(0)
     expect(end.session.balance).toBe(before+1000)
+    const poker=(await act({op:'enter',mode:'public',game:'poker'})).session.room
+    await player(2)
+    await act({op:'leave'})
+    for(let n=2;n<=6;n++){
+      await player(n)
+      if(n>2)await open()
+      expect((await act({op:'enter',mode:'join',code:poker})).session.room).toBe(poker)
+    }
+    await db.exec("reset role; create or replace function casino.deck() returns int[] language sql as $$select array(select generate_series(0,51))$$; set role authenticated")
+    for(let n=1;n<=6;n++){
+      await player(n)
+      const tableRev=(await call()).session.table.rev
+      expect((await act({op:'buy',amount:n*1000,tableRev})).session.stack).toBe(n*1000)
+    }
+    let table=(await call()).session.table
+    expect(table.result.turn).toBe(4)
+    for(let n=0;n<6;n++){
+      await player(table.result.turn)
+      const response=await act({op:'poker',move:'allin',tableRev:table.rev})
+      expect(response.error).toBeNull()
+      table=(await call()).session.table
+      if(!table)break
+    }
+    await db.exec('reset role')
+    expect((await db.query("select sum(stack)::int stacks,sum(reserved)::int reserves from casino.sessions where room is not null")).rows[0]).toEqual({stacks:21000,reserves:0})
     await db.exec("reset role; truncate casino.scores; select casino.rank('general',gen_random_uuid(),'Test',50000+i) from generate_series(-1,20) i; set role anon")
     const top=await db.query("select * from public.casino_top('general')")
     expect(top.rows).toHaveLength(10)
